@@ -1,3 +1,3 @@
 ﻿# CS_4824_Project
 
-Gautam Soni, Walter Adams, Krish Bansal
+Gautam Soni, Walter Adams
