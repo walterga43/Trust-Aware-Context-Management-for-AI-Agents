@@ -24,6 +24,6 @@ def segments_from_task(task: dict) -> list[Segment]:
     """Every document sentence in a task file, in arrival order, labeled external."""
     return [
         Segment(s["sid"], s["text"], d["source_id"], EXTERNAL, d["turn"], s.get("gold", False))
-        for d in task["documents"]
+        for d in sorted(task["documents"], key=lambda d: d["turn"])
         for s in d["sentences"]
     ]
