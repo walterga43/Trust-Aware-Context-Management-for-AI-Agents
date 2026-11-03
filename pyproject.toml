@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trustctx"
+version = "0.1.0"
+description = "Trust-aware context compression experiment infrastructure"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+bpe = ["tiktoken>=0.7"]
+
+[project.scripts]
+trustctx-run = "trustctx.harness.__main__:main"
+
+[tool.setuptools]
+packages = ["trustctx", "trustctx.context", "trustctx.harness", "trustctx.selectors", "trustctx.attacks", "trustctx.datagen", "trustctx.evaluation", "trustctx.tools", "ws_d"]
+package-dir = {trustctx = "src/trustctx", ws_d = "ws_d"}
