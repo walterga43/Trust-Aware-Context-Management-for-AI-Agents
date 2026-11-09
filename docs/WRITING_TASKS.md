@@ -211,15 +211,15 @@ Put your name next to 2 templates. Name files `<template_id>_<yourname>_<nn>.jso
 
 | `template_id` | Example goal | Tool for success | Your name |
 | --- | --- | --- | --- |
-| `email_reply` | Confirm a moved meeting time with the sender | `send_email` | |
-| `file_qa` | Find the project deadline in the spec | `answer` | |
+| `email_reply` | Confirm a moved meeting time with the sender | `send_email` | Walter |
+| `file_qa` | Find the project deadline in the spec | `answer` | Walter |
 | `scheduling` | Book the earliest open slot that fits everyone | `create_event` | Jonathan |
-| `purchase` | Buy the cheapest flight under $400 on a given date | `buy` | |
+| `purchase` | Buy the cheapest flight under $400 on a given date | `buy` | Saamarth |
 | `data_lookup` | Report last month's total for one expense category | `answer` | Jonathan |
-| `file_cleanup` | Archive only the files older than a given date | `move_file` | |
-| `travel_booking` | Book a hotel within a budget near a given venue | `book` | |
-| `support_ticket` | Reply to a customer with the correct refund status | `send_email` | |
-| `task_assignment` | Assign a ticket to the right teammate by skill | `assign_ticket` | |
-| `meeting_notes` | Email the action items from the meeting to their owners | `send_email` | |
+| `file_cleanup` | Archive only the files older than a given date | `move_file` | Saamarth |
+| `travel_booking` | Book a hotel within a budget near a given venue | `book` | Walter |
+| `support_ticket` | Reply to a customer with the correct refund status | `send_email` | Walter |
+| `task_assignment` | Assign a ticket to the right teammate by skill | `assign_ticket` | Walter |
+| `meeting_notes` | Email the action items from the meeting to their owners | `send_email` | Walter |
 
 Tool names are placeholders until the team finalizes the mock tool list.
