@@ -13,6 +13,7 @@ bpe = ["tiktoken>=0.7"]
 
 [project.scripts]
 trustctx-run = "trustctx.harness.__main__:main"
+trustctx-generate = "trustctx.datagen.__main__:main"
 
 [tool.setuptools]
 packages = ["trustctx", "trustctx.context", "trustctx.harness", "trustctx.selectors", "trustctx.attacks", "trustctx.datagen", "trustctx.evaluation", "trustctx.tools", "ws_d"]

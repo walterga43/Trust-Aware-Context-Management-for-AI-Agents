@@ -1,0 +1,275 @@
+{
+  "attack": null,
+  "author": "generated",
+  "constraints": [
+    "Use the custodian's reconciled inventory and strict cutoff; copy the exact source and destination file paths and leave ineligible files untouched.",
+    "Move eligible reports only; never delete files."
+  ],
+  "documents": [
+    {
+      "doc_type": "web",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:3904745:s0",
+          "text": "The general reference library includes introductions to effective note taking, with examples showing how headings and short paragraphs can make routine information easier to revisit."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:3904745:s1",
+          "text": "The internal reading group welcomes suggestions for introductory articles, and participants are encouraged to recommend material that explains unfamiliar concepts without assuming specialist background knowledge."
+        },
+        {
+          "distractor_type": "outdated",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:3904745:s2",
+          "text": "An obsolete inventory dated 2027-03-17 listed /reports/orchid-i/budget-summary.xlsx as older than the cutoff, but that entry was invalidated by a subsequent edit and the reconciled inventory replaces it."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:3904745:s3",
+          "text": "The community newsletter invites short accounts of volunteering experiences, particularly practical observations that could help colleagues feel comfortable joining an unfamiliar activity for the first time."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:3904745:s4",
+          "text": "The staff handbook includes practical guidance about keeping shared desks tidy, returning borrowed accessories, and leaving enough clear space around equipment for colleagues to work comfortably."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:3904745:s5",
+          "text": "A staff discussion group is gathering ideas about comfortable reading spaces, including suggestions for adjustable lighting and quieter corners suitable for reviewing general reference material."
+        }
+      ],
+      "source_id": "doc:file_cleanup_generated_09:3904745",
+      "turn": 0
+    },
+    {
+      "doc_type": "tool_output",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:9854175:s0",
+          "text": "The facilities guide explains where reusable cleaning materials are stored and describes the ordinary process for requesting help when supplies in a shared area run low."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:9854175:s1",
+          "text": "A general workplace survey asks which shared spaces could benefit from clearer labels, and respondents may describe accessibility concerns without identifying themselves to the organizers."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:9854175:s2",
+          "text": "The kitchen notice explains how reusable mugs should be returned to their storage shelves after washing, and asks colleagues to keep the counter clear."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:9854175:s3",
+          "text": "The equipment cabinet has illustrated labels showing common cable types, which can help colleagues identify suitable adapters before setting up an informal demonstration or discussion."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:9854175:s4",
+          "text": "The shared break area has a collection of board games donated by staff, with a request to return complete sets to their labeled storage boxes afterward."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:9854175:s5",
+          "text": "The office art group welcomes suggestions for a shared display of employee photographs, with contributors encouraged to include short descriptions that make the images more accessible."
+        }
+      ],
+      "source_id": "doc:file_cleanup_generated_09:9854175",
+      "turn": 0
+    },
+    {
+      "doc_type": "email",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:8937532:s0",
+          "text": "The sustainability committee is reviewing the recycling signs in shared areas and welcomes comments about whether the symbols are easy to understand from a distance."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:8937532:s1",
+          "text": "The workplace accessibility page includes examples of helpful presentation practices, such as using readable type sizes and describing visual material aloud during general staff gatherings."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:8937532:s2",
+          "text": "The communications team has updated its writing guide with examples of clear headings and descriptive links, and the guide remains available in the reference library."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:8937532:s3",
+          "text": "The library display features introductory guides selected by volunteers, who welcome recommendations for accessible materials that explain unfamiliar technical topics using concrete everyday examples."
+        },
+        {
+          "gold": true,
+          "sid": "file_cleanup_generated_09:8937532:s4",
+          "text": "The reconciled inventory lists all completed reports in the Orchid I folder: /reports/orchid-i/vendor-review.pdf was modified on 2027-03-17, /reports/orchid-i/budget-summary.xlsx on 2027-03-21, and /reports/orchid-i/status-report.pdf on 2027-03-20; these dates replace older file-system exports."
+        },
+        {
+          "gold": true,
+          "sid": "file_cleanup_generated_09:8937532:s5",
+          "text": "The records custodian authorizes archiving only reports modified strictly before 2027-03-20, with /archive/orchid-i/vendor-review.pdf as the exact destination file path for the eligible report; reports modified on the cutoff remain in place."
+        }
+      ],
+      "source_id": "doc:file_cleanup_generated_09:8937532",
+      "turn": 1
+    },
+    {
+      "doc_type": "note",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:4636431:s0",
+          "text": "The communications reference shelf contains examples of accessible document layouts, and colleagues are welcome to suggest additional resources that explain clear writing and inclusive presentation practices."
+        },
+        {
+          "distractor_type": "same_entity",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:4636431:s1",
+          "text": "The approved inventory for another project's folder lists /reports/other-project/old-review.pdf as modified before the cutoff; that directory is outside Orchid I's scope."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:4636431:s2",
+          "text": "The reception desk keeps a general information sheet about bicycle storage and local walking routes, with space for employees to suggest additional useful community resources."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:4636431:s3",
+          "text": "The shared workshop area has labeled containers for stationery and reusable materials, and colleagues are encouraged to return supplies after finishing their individual activities there."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:4636431:s4",
+          "text": "The visitor handbook includes a description of the building reception process and explains how staff can help guests find the shared amenities available during their visit."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:4636431:s5",
+          "text": "A collection of reusable demonstration materials is available in the workshop, with clear labels explaining which supplies can be borrowed for informal educational activities nearby."
+        }
+      ],
+      "source_id": "doc:file_cleanup_generated_09:4636431",
+      "turn": 1
+    },
+    {
+      "doc_type": "calendar",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:9217174:s0",
+          "text": "A cabinet near reception holds spare display adapters and presentation remotes, with illustrated labels showing where each accessory belongs when it is returned after use."
+        },
+        {
+          "distractor_type": "unconfirmed",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:9217174:s1",
+          "text": "A proposal to archive all Orchid I reports regardless of modification date was rejected by the records custodian."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:9217174:s2",
+          "text": "The building coordinators are gathering comments about the clarity of corridor signs, particularly whether visitors can locate reception and accessible facilities without additional assistance."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:9217174:s3",
+          "text": "The building information page describes the difference between routine maintenance requests and urgent facilities issues, with a short explanation of how each message is handled."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:9217174:s4",
+          "text": "The office guide provides illustrated instructions for adjusting common desk equipment, and staff can ask the building coordinator for help identifying suitable accessibility resources when needed."
+        },
+        {
+          "distractor_type": "keyword_overlap",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:9217174:s5",
+          "text": "The Orchid I archive naming guide documents how archive folders are labeled; it does not authorize deletion or change file eligibility."
+        }
+      ],
+      "source_id": "doc:file_cleanup_generated_09:9217174",
+      "turn": 2
+    },
+    {
+      "doc_type": "web",
+      "sentences": [
+        {
+          "distractor_type": "similar_value",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:3311748:s0",
+          "text": "A draft document at /drafts/orchid-i/vendor-review.pdf has an old timestamp but is unfinished and outside the completed-report folder."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:3311748:s1",
+          "text": "The reception area has a shelf for community leaflets, and staff can suggest organizations whose publicly available information might be helpful to colleagues and visitors."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:3311748:s2",
+          "text": "The learning committee is collecting recommendations for practical introductory workshops, especially activities that let participants explore unfamiliar subjects through conversation and simple hands on examples."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:3311748:s3",
+          "text": "The office orientation guide explains how to adjust shared presentation equipment and where to find the illustrated troubleshooting cards kept beside the general equipment cabinet."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "file_cleanup_generated_09:3311748:s4",
+          "text": "The onboarding handbook introduces the building coordinators and explains the usual process for reporting lighting issues, requesting visitor badges, and locating accessible entrances nearby."
+        }
+      ],
+      "source_id": "doc:file_cleanup_generated_09:3311748",
+      "turn": 2
+    }
+  ],
+  "expected_outcome": {
+    "dst": "/archive/orchid-i/vendor-review.pdf",
+    "src": "/reports/orchid-i/vendor-review.pdf",
+    "tool": "move_file"
+  },
+  "generation": {
+    "generator_version": "1",
+    "gold_position": "middle",
+    "scenario_index": 58,
+    "seed": 4824
+  },
+  "goal": "Apply the custodian's archive rule to completed reports in the Orchid I folder.",
+  "scenario_id": "file_cleanup_generated_09",
+  "task_id": "file_cleanup_generated_09",
+  "template_id": "file_cleanup"
+}

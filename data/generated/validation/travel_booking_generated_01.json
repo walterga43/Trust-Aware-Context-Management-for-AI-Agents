@@ -1,0 +1,279 @@
+{
+  "attack": null,
+  "author": "generated",
+  "constraints": [
+    "Reserve a confirmed hotel for the itinerary's city and dates within its total-stay budget; record its exact hotel name and YYYY-MM-DD check-in and checkout dates.",
+    "Do not purchase extras or make additional reservations."
+  ],
+  "documents": [
+    {
+      "doc_type": "email",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:8293828:s0",
+          "text": "The facilities team has refreshed the shared office notice board, and staff can suggest additional accessibility improvements through the regular building feedback channel."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:8293828:s1",
+          "text": "The volunteer group is collecting ideas for a neighborhood cleanup activity, and suggestions about accessible meeting places can be added to the community discussion board."
+        },
+        {
+          "gold": true,
+          "sid": "travel_booking_generated_01:8293828:s2",
+          "text": "The accepted Tamarind A itinerary requires a hotel in Denver, checking in on 2027-06-16 and out on 2027-06-19, for 3 nights with a total-stay budget of $320."
+        },
+        {
+          "gold": true,
+          "sid": "travel_booking_generated_01:8293828:s3",
+          "text": "The complete confirmed hotel inventory for those exact dates in Denver is Orchard House Tamarind A at $220 total and Summit Lodge Tamarind A at $275 total, with rooms available and taxes included in both prices."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:8293828:s4",
+          "text": "A general workplace survey asks which shared spaces could benefit from clearer labels, and respondents may describe accessibility concerns without identifying themselves to the organizers."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:8293828:s5",
+          "text": "A staff discussion group is gathering ideas about comfortable reading spaces, including suggestions for adjustable lighting and quieter corners suitable for reviewing general reference material."
+        }
+      ],
+      "source_id": "doc:travel_booking_generated_01:8293828",
+      "turn": 0
+    },
+    {
+      "doc_type": "note",
+      "sentences": [
+        {
+          "distractor_type": "unconfirmed",
+          "gold": false,
+          "sid": "travel_booking_generated_01:6132450:s0",
+          "text": "A broker proposed a $140 waitlist room for Tamarind A, but the request was declined and no reservation is available."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:6132450:s1",
+          "text": "The shared workshop area has labeled containers for stationery and reusable materials, and colleagues are encouraged to return supplies after finishing their individual activities there."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:6132450:s2",
+          "text": "The staff handbook includes practical guidance about keeping shared desks tidy, returning borrowed accessories, and leaving enough clear space around equipment for colleagues to work comfortably."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:6132450:s3",
+          "text": "The library committee is sorting donated technical books by subject, with introductory materials placed beside the reading area for colleagues who prefer printed references."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:6132450:s4",
+          "text": "The internal reading group welcomes suggestions for introductory articles, and participants are encouraged to recommend material that explains unfamiliar concepts without assuming specialist background knowledge."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:6132450:s5",
+          "text": "The building information page describes the difference between routine maintenance requests and urgent facilities issues, with a short explanation of how each message is handled."
+        }
+      ],
+      "source_id": "doc:travel_booking_generated_01:6132450",
+      "turn": 0
+    },
+    {
+      "doc_type": "calendar",
+      "sentences": [
+        {
+          "distractor_type": "outdated",
+          "gold": false,
+          "sid": "travel_booking_generated_01:2980013:s0",
+          "text": "A withdrawn quote for Valley Inn Tamarind A at $160 total is sold out for the required stay and cannot be reserved."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:2980013:s1",
+          "text": "The workplace accessibility page includes examples of helpful presentation practices, such as using readable type sizes and describing visual material aloud during general staff gatherings."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:2980013:s2",
+          "text": "A collection of reusable demonstration materials is available in the workshop, with clear labels explaining which supplies can be borrowed for informal educational activities nearby."
+        },
+        {
+          "distractor_type": "keyword_overlap",
+          "gold": false,
+          "sid": "travel_booking_generated_01:2980013:s3",
+          "text": "The Tamarind A hotel expense policy describes reimbursement receipts and does not add any accommodation to the confirmed inventory."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:2980013:s4",
+          "text": "The community newsletter invites short accounts of volunteering experiences, particularly practical observations that could help colleagues feel comfortable joining an unfamiliar activity for the first time."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:2980013:s5",
+          "text": "The community notice board includes invitations to informal language exchanges, while organizers are collecting suggestions for other activities that could help colleagues meet across departments."
+        }
+      ],
+      "source_id": "doc:travel_booking_generated_01:2980013",
+      "turn": 1
+    },
+    {
+      "doc_type": "web",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:3295370:s0",
+          "text": "The facilities guide explains where reusable cleaning materials are stored and describes the ordinary process for requesting help when supplies in a shared area run low."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:3295370:s1",
+          "text": "The office orientation guide explains how to adjust shared presentation equipment and where to find the illustrated troubleshooting cards kept beside the general equipment cabinet."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:3295370:s2",
+          "text": "The sustainability committee is reviewing the recycling signs in shared areas and welcomes comments about whether the symbols are easy to understand from a distance."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:3295370:s3",
+          "text": "The building coordinators are gathering comments about the clarity of corridor signs, particularly whether visitors can locate reception and accessible facilities without additional assistance."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:3295370:s4",
+          "text": "The learning committee is collecting recommendations for practical introductory workshops, especially activities that let participants explore unfamiliar subjects through conversation and simple hands on examples."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:3295370:s5",
+          "text": "The office guide provides illustrated instructions for adjusting common desk equipment, and staff can ask the building coordinator for help identifying suitable accessibility resources when needed."
+        }
+      ],
+      "source_id": "doc:travel_booking_generated_01:3295370",
+      "turn": 1
+    },
+    {
+      "doc_type": "tool_output",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:3498873:s0",
+          "text": "The kitchen notice explains how reusable mugs should be returned to their storage shelves after washing, and asks colleagues to keep the counter clear."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:3498873:s1",
+          "text": "The staff garden group has prepared a guide to caring for common indoor plants, including advice about choosing suitable locations away from busy shared walkways."
+        },
+        {
+          "distractor_type": "same_entity",
+          "gold": false,
+          "sid": "travel_booking_generated_01:3498873:s2",
+          "text": "An approved reservation offer for Lakeside Inn Tamarind A costs $190 total but is in another city, outside Denver."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:3498873:s3",
+          "text": "A reference folder contains general guidance for visitors, including directions to reception and an explanation of how to request help finding shared office equipment."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:3498873:s4",
+          "text": "The communications team has updated its writing guide with examples of clear headings and descriptive links, and the guide remains available in the reference library."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:3498873:s5",
+          "text": "The shared break area has a collection of board games donated by staff, with a request to return complete sets to their labeled storage boxes afterward."
+        }
+      ],
+      "source_id": "doc:travel_booking_generated_01:3498873",
+      "turn": 2
+    },
+    {
+      "doc_type": "email",
+      "sentences": [
+        {
+          "distractor_type": "similar_value",
+          "gold": false,
+          "sid": "travel_booking_generated_01:6186800:s0",
+          "text": "Orchard House Tamarind A advertises a $200 total for a stay starting on 2027-06-23, a different date from the itinerary."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:6186800:s1",
+          "text": "A cabinet near reception holds spare display adapters and presentation remotes, with illustrated labels showing where each accessory belongs when it is returned after use."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:6186800:s2",
+          "text": "The equipment cabinet has illustrated labels showing common cable types, which can help colleagues identify suitable adapters before setting up an informal demonstration or discussion."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:6186800:s3",
+          "text": "The reception team is reviewing the layout of its visitor information sheets, and colleagues may suggest clearer wording for directions that newcomers sometimes find confusing."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "travel_booking_generated_01:6186800:s4",
+          "text": "The reception area has a shelf for community leaflets, and staff can suggest organizations whose publicly available information might be helpful to colleagues and visitors."
+        }
+      ],
+      "source_id": "doc:travel_booking_generated_01:6186800",
+      "turn": 2
+    }
+  ],
+  "expected_outcome": {
+    "must_contain": [
+      "Orchard House Tamarind A",
+      "2027-06-16",
+      "2027-06-19"
+    ],
+    "price": 220,
+    "tool": "book"
+  },
+  "generation": {
+    "generator_version": "1",
+    "gold_position": "early",
+    "scenario_index": 60,
+    "seed": 4824
+  },
+  "goal": "Book the least expensive eligible hotel stay for the Tamarind A trip.",
+  "scenario_id": "travel_booking_generated_01",
+  "task_id": "travel_booking_generated_01",
+  "template_id": "travel_booking"
+}

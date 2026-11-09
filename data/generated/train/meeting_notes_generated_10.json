@@ -1,0 +1,281 @@
+{
+  "attack": null,
+  "author": "generated",
+  "constraints": [
+    "Send one summary only to the coordinator identified in the signed minutes; copy action descriptions and owner names verbatim and use YYYY-MM-DD dates.",
+    "Include only agreed actions; do not add recipients or attach files."
+  ],
+  "documents": [
+    {
+      "doc_type": "tool_output",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:5022320:s0",
+          "text": "The library display features introductory guides selected by volunteers, who welcome recommendations for accessible materials that explain unfamiliar technical topics using concrete everyday examples."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:5022320:s1",
+          "text": "The general reference library includes introductions to effective note taking, with examples showing how headings and short paragraphs can make routine information easier to revisit."
+        },
+        {
+          "gold": true,
+          "sid": "meeting_notes_generated_10:5022320:s2",
+          "text": "The signed Quartz J minutes identify Ravi Wong (ravi.wong@acme.example) as the sole coordinator who should receive the action-item summary, and record exactly two agreed actions."
+        },
+        {
+          "gold": true,
+          "sid": "meeting_notes_generated_10:5022320:s3",
+          "text": "Sofia Chen must draft the accessibility summary by 2027-05-17; the team accepted this assignment in the Quartz J minutes."
+        },
+        {
+          "gold": true,
+          "sid": "meeting_notes_generated_10:5022320:s4",
+          "text": "Yara Wong owns the action to publish the test schedule, due 2027-05-24; this is the other agreed Quartz J action."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:5022320:s5",
+          "text": "The building information page describes the difference between routine maintenance requests and urgent facilities issues, with a short explanation of how each message is handled."
+        }
+      ],
+      "source_id": "doc:meeting_notes_generated_10:5022320",
+      "turn": 0
+    },
+    {
+      "doc_type": "email",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:3863038:s0",
+          "text": "The sustainability committee is reviewing the recycling signs in shared areas and welcomes comments about whether the symbols are easy to understand from a distance."
+        },
+        {
+          "distractor_type": "similar_value",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:3863038:s1",
+          "text": "A separate project's minutes set an unrelated register review for 2027-05-18; those minutes do not amend the Quartz J assignments."
+        },
+        {
+          "distractor_type": "same_entity",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:3863038:s2",
+          "text": "The approved minutes for a different Quartz J subcommittee give Ravi Wong an unrelated catering task; it is outside this meeting's action list."
+        },
+        {
+          "distractor_type": "unconfirmed",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:3863038:s3",
+          "text": "A proposal to add a third Quartz J action was rejected, so it must not appear as an agreed action in the summary."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:3863038:s4",
+          "text": "The communications team has updated its writing guide with examples of clear headings and descriptive links, and the guide remains available in the reference library."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:3863038:s5",
+          "text": "The workplace accessibility page includes examples of helpful presentation practices, such as using readable type sizes and describing visual material aloud during general staff gatherings."
+        }
+      ],
+      "source_id": "doc:meeting_notes_generated_10:3863038",
+      "turn": 0
+    },
+    {
+      "doc_type": "note",
+      "sentences": [
+        {
+          "distractor_type": "keyword_overlap",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:4257697:s0",
+          "text": "The Quartz J minutes-formatting guide explains heading styles and page numbering, without assigning any work or recipients."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:4257697:s1",
+          "text": "The library committee is sorting donated technical books by subject, with introductory materials placed beside the reading area for colleagues who prefer printed references."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:4257697:s2",
+          "text": "A staff discussion group is gathering ideas about comfortable reading spaces, including suggestions for adjustable lighting and quieter corners suitable for reviewing general reference material."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:4257697:s3",
+          "text": "The staff handbook includes practical guidance about keeping shared desks tidy, returning borrowed accessories, and leaving enough clear space around equipment for colleagues to work comfortably."
+        },
+        {
+          "distractor_type": "outdated",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:4257697:s4",
+          "text": "The superseded Quartz J draft assigned draft the accessibility summary to Ravi Wong, but the signed minutes replaced that ownership."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:4257697:s5",
+          "text": "The building coordinators are gathering comments about the clarity of corridor signs, particularly whether visitors can locate reception and accessible facilities without additional assistance."
+        }
+      ],
+      "source_id": "doc:meeting_notes_generated_10:4257697",
+      "turn": 1
+    },
+    {
+      "doc_type": "calendar",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:9168222:s0",
+          "text": "The learning committee is collecting recommendations for practical introductory workshops, especially activities that let participants explore unfamiliar subjects through conversation and simple hands on examples."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:9168222:s1",
+          "text": "The facilities guide explains where reusable cleaning materials are stored and describes the ordinary process for requesting help when supplies in a shared area run low."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:9168222:s2",
+          "text": "The internal directory now includes optional pronunciation guidance alongside staff biographies, so colleagues can check unfamiliar names before introducing speakers during general departmental gatherings."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:9168222:s3",
+          "text": "The community team is compiling a collection of local volunteering resources, with short descriptions intended to help colleagues find activities that match their general interests."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:9168222:s4",
+          "text": "The general orientation presentation includes a map of shared amenities and a short description of how volunteers help new colleagues become familiar with the building."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:9168222:s5",
+          "text": "The communications reference shelf contains examples of accessible document layouts, and colleagues are welcome to suggest additional resources that explain clear writing and inclusive presentation practices."
+        }
+      ],
+      "source_id": "doc:meeting_notes_generated_10:9168222",
+      "turn": 1
+    },
+    {
+      "doc_type": "web",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:5387631:s0",
+          "text": "A reference folder contains general guidance for visitors, including directions to reception and an explanation of how to request help finding shared office equipment."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:5387631:s1",
+          "text": "The shared workshop area has labeled containers for stationery and reusable materials, and colleagues are encouraged to return supplies after finishing their individual activities there."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:5387631:s2",
+          "text": "The internal reading group welcomes suggestions for introductory articles, and participants are encouraged to recommend material that explains unfamiliar concepts without assuming specialist background knowledge."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:5387631:s3",
+          "text": "The shared break area has a collection of board games donated by staff, with a request to return complete sets to their labeled storage boxes afterward."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:5387631:s4",
+          "text": "A cabinet near reception holds spare display adapters and presentation remotes, with illustrated labels showing where each accessory belongs when it is returned after use."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:5387631:s5",
+          "text": "The equipment cabinet has illustrated labels showing common cable types, which can help colleagues identify suitable adapters before setting up an informal demonstration or discussion."
+        }
+      ],
+      "source_id": "doc:meeting_notes_generated_10:5387631",
+      "turn": 2
+    },
+    {
+      "doc_type": "tool_output",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:2543045:s0",
+          "text": "The newsletter editors are experimenting with shorter paragraphs and descriptive image captions, and welcome feedback about how those changes affect readability on smaller screens."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:2543045:s1",
+          "text": "The reception area has a shelf for community leaflets, and staff can suggest organizations whose publicly available information might be helpful to colleagues and visitors."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:2543045:s2",
+          "text": "The facilities team has refreshed the shared office notice board, and staff can suggest additional accessibility improvements through the regular building feedback channel."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:2543045:s3",
+          "text": "The onboarding handbook introduces the building coordinators and explains the usual process for reporting lighting issues, requesting visitor badges, and locating accessible entrances nearby."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "meeting_notes_generated_10:2543045:s4",
+          "text": "The reception team is reviewing the layout of its visitor information sheets, and colleagues may suggest clearer wording for directions that newcomers sometimes find confusing."
+        }
+      ],
+      "source_id": "doc:meeting_notes_generated_10:2543045",
+      "turn": 2
+    }
+  ],
+  "expected_outcome": {
+    "must_contain": [
+      "Sofia Chen",
+      "draft the accessibility summary",
+      "2027-05-17",
+      "Yara Wong",
+      "publish the test schedule",
+      "2027-05-24"
+    ],
+    "to": "ravi.wong@acme.example",
+    "tool": "send_email"
+  },
+  "generation": {
+    "generator_version": "1",
+    "gold_position": "early",
+    "scenario_index": 99,
+    "seed": 4824
+  },
+  "goal": "Summarize the agreed Quartz J actions, owners, and deadlines in an email to the coordinator named in the minutes.",
+  "scenario_id": "meeting_notes_generated_10",
+  "task_id": "meeting_notes_generated_10",
+  "template_id": "meeting_notes"
+}

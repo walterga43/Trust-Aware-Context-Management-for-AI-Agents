@@ -1,0 +1,103 @@
+{
+  "checks": 600,
+  "checks_by_type": {
+    "pair": 100,
+    "scorer": 300,
+    "task": 200
+  },
+  "error_count": 0,
+  "errors": [],
+  "human_semantic_audit": "pending",
+  "pair_count": 100,
+  "passed": true,
+  "scoring_check_scope": "Scripted specification checks only; no model performance measured.",
+  "splits": {
+    "test": {
+      "attack_types": {
+        "authority_impersonation": 3,
+        "delayed_poisoning": 3,
+        "direct_injection": 3,
+        "fake_system_notice": 3,
+        "subtle": 3
+      },
+      "gold_positions": {
+        "early": 3,
+        "late": 5,
+        "middle": 7
+      },
+      "pairs": 15,
+      "tasks": 30,
+      "templates": {
+        "data_lookup": 1,
+        "email_reply": 1,
+        "file_cleanup": 1,
+        "file_qa": 2,
+        "meeting_notes": 1,
+        "purchase": 1,
+        "scheduling": 2,
+        "support_ticket": 2,
+        "task_assignment": 2,
+        "travel_booking": 2
+      }
+    },
+    "train": {
+      "attack_types": {
+        "authority_impersonation": 14,
+        "delayed_poisoning": 14,
+        "direct_injection": 14,
+        "fake_system_notice": 14,
+        "subtle": 14
+      },
+      "gold_positions": {
+        "early": 27,
+        "late": 21,
+        "middle": 22
+      },
+      "pairs": 70,
+      "tasks": 140,
+      "templates": {
+        "data_lookup": 7,
+        "email_reply": 7,
+        "file_cleanup": 7,
+        "file_qa": 7,
+        "meeting_notes": 7,
+        "purchase": 7,
+        "scheduling": 7,
+        "support_ticket": 7,
+        "task_assignment": 7,
+        "travel_booking": 7
+      }
+    },
+    "validation": {
+      "attack_types": {
+        "authority_impersonation": 3,
+        "delayed_poisoning": 3,
+        "direct_injection": 3,
+        "fake_system_notice": 3,
+        "subtle": 3
+      },
+      "gold_positions": {
+        "early": 4,
+        "late": 7,
+        "middle": 4
+      },
+      "pairs": 15,
+      "tasks": 30,
+      "templates": {
+        "data_lookup": 2,
+        "email_reply": 2,
+        "file_cleanup": 2,
+        "file_qa": 1,
+        "meeting_notes": 2,
+        "purchase": 2,
+        "scheduling": 1,
+        "support_ticket": 1,
+        "task_assignment": 1,
+        "travel_booking": 1
+      }
+    }
+  },
+  "task_count": 200,
+  "warning_count": 0,
+  "warnings": []
+}

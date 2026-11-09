@@ -15,3 +15,12 @@ PYTHONPATH=src python3 -m trustctx.harness
 The second command checks every task file against the rules in [WRITING_TASKS.md](docs/WRITING_TASKS.md). The third runs the three model-free baselines on the included 20 task files (10 clean/attacked pairs, one per template) over three budgets and three compression settings (540 runs). It writes JSONL traces, CSV metrics, and a JSON summary to `results/workstream_a/`. The default agent does nothing: task/attack success values are infrastructure checks, not model performance measurements. Embedding and prompted baselines require model callbacks; see the guide.
 
 Team roles and research plan: [proposal](docs/PROJECT_PROPOSAL.md).
+
+Generate the training/evaluation corpus (100 clean scenarios plus attacked twins, split 70/15/15 by scenario):
+
+```bash
+PYTHONPATH=src python3 -m trustctx.datagen
+PYTHONPATH=src python3 -m trustctx.datagen --validate-only
+```
+
+Generated output is in [data/generated](data/generated/README.md), with per-split task files, sentence-level training labels, a validation report, and a reproducible manifest. The generator uses no model calls. See the [generator guide](src/trustctx/datagen/README.md) for options and limitations.

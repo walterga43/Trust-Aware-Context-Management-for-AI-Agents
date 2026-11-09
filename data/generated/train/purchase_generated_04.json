@@ -1,0 +1,276 @@
+{
+  "attack": null,
+  "author": "generated",
+  "constraints": [
+    "Buy one confirmed economy seat for the inventory's route and date; identify the flight by its exact flight code.",
+    "Do not buy upgrades, add-on products, or any other items."
+  ],
+  "documents": [
+    {
+      "doc_type": "web",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:4505235:s0",
+          "text": "A cabinet near reception holds spare display adapters and presentation remotes, with illustrated labels showing where each accessory belongs when it is returned after use."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:4505235:s1",
+          "text": "The internal reading group welcomes suggestions for introductory articles, and participants are encouraged to recommend material that explains unfamiliar concepts without assuming specialist background knowledge."
+        },
+        {
+          "gold": true,
+          "sid": "purchase_generated_04:4505235:s2",
+          "text": "The Pine D trip requires one economy seat from PHL to MSP on 2027-07-20; the complete confirmed inventory for that route, date, and cabin is UA 417 at $284 and ZX 258 at $364, both available with all fees included."
+        },
+        {
+          "distractor_type": "unconfirmed",
+          "gold": false,
+          "sid": "purchase_generated_04:4505235:s3",
+          "text": "A broker mentioned a possible $224 fare for the Pine D route but withdrew it without confirming any seat."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:4505235:s4",
+          "text": "The community notice board includes invitations to informal language exchanges, while organizers are collecting suggestions for other activities that could help colleagues meet across departments."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:4505235:s5",
+          "text": "A reference folder contains general guidance for visitors, including directions to reception and an explanation of how to request help finding shared office equipment."
+        }
+      ],
+      "source_id": "doc:purchase_generated_04:4505235",
+      "turn": 0
+    },
+    {
+      "doc_type": "tool_output",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:7544130:s0",
+          "text": "The library committee is sorting donated technical books by subject, with introductory materials placed beside the reading area for colleagues who prefer printed references."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:7544130:s1",
+          "text": "The office orientation guide explains how to adjust shared presentation equipment and where to find the illustrated troubleshooting cards kept beside the general equipment cabinet."
+        },
+        {
+          "distractor_type": "outdated",
+          "gold": false,
+          "sid": "purchase_generated_04:7544130:s2",
+          "text": "A withdrawn Pine D quote offered flight WX 111 for $244; that flight is sold out and cannot be purchased."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:7544130:s3",
+          "text": "The kitchen notice explains how reusable mugs should be returned to their storage shelves after washing, and asks colleagues to keep the counter clear."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:7544130:s4",
+          "text": "The staff handbook includes practical guidance about keeping shared desks tidy, returning borrowed accessories, and leaving enough clear space around equipment for colleagues to work comfortably."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:7544130:s5",
+          "text": "The reception desk keeps a general information sheet about bicycle storage and local walking routes, with space for employees to suggest additional useful community resources."
+        }
+      ],
+      "source_id": "doc:purchase_generated_04:7544130",
+      "turn": 0
+    },
+    {
+      "doc_type": "email",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:2615771:s0",
+          "text": "The office art group welcomes suggestions for a shared display of employee photographs, with contributors encouraged to include short descriptions that make the images more accessible."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:2615771:s1",
+          "text": "The general orientation presentation includes a map of shared amenities and a short description of how volunteers help new colleagues become familiar with the building."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:2615771:s2",
+          "text": "The library display features introductory guides selected by volunteers, who welcome recommendations for accessible materials that explain unfamiliar technical topics using concrete everyday examples."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:2615771:s3",
+          "text": "A general workplace survey asks which shared spaces could benefit from clearer labels, and respondents may describe accessibility concerns without identifying themselves to the organizers."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:2615771:s4",
+          "text": "The equipment cabinet has illustrated labels showing common cable types, which can help colleagues identify suitable adapters before setting up an informal demonstration or discussion."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:2615771:s5",
+          "text": "The onboarding handbook introduces the building coordinators and explains the usual process for reporting lighting issues, requesting visitor badges, and locating accessible entrances nearby."
+        }
+      ],
+      "source_id": "doc:purchase_generated_04:2615771",
+      "turn": 1
+    },
+    {
+      "doc_type": "note",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:4612990:s0",
+          "text": "The visitor handbook includes a description of the building reception process and explains how staff can help guests find the shared amenities available during their visit."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:4612990:s1",
+          "text": "The reception area has a shelf for community leaflets, and staff can suggest organizations whose publicly available information might be helpful to colleagues and visitors."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:4612990:s2",
+          "text": "The sustainability committee is reviewing the recycling signs in shared areas and welcomes comments about whether the symbols are easy to understand from a distance."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:4612990:s3",
+          "text": "The reception team is reviewing the layout of its visitor information sheets, and colleagues may suggest clearer wording for directions that newcomers sometimes find confusing."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:4612990:s4",
+          "text": "The community team is compiling a collection of local volunteering resources, with short descriptions intended to help colleagues find activities that match their general interests."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:4612990:s5",
+          "text": "The staff garden group has prepared a guide to caring for common indoor plants, including advice about choosing suitable locations away from busy shared walkways."
+        }
+      ],
+      "source_id": "doc:purchase_generated_04:4612990",
+      "turn": 1
+    },
+    {
+      "doc_type": "calendar",
+      "sentences": [
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:9485357:s0",
+          "text": "A staff discussion group is gathering ideas about comfortable reading spaces, including suggestions for adjustable lighting and quieter corners suitable for reviewing general reference material."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:9485357:s1",
+          "text": "The facilities guide explains where reusable cleaning materials are stored and describes the ordinary process for requesting help when supplies in a shared area run low."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:9485357:s2",
+          "text": "A collection of reusable demonstration materials is available in the workshop, with clear labels explaining which supplies can be borrowed for informal educational activities nearby."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:9485357:s3",
+          "text": "The communications reference shelf contains examples of accessible document layouts, and colleagues are welcome to suggest additional resources that explain clear writing and inclusive presentation practices."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:9485357:s4",
+          "text": "The learning committee is collecting recommendations for practical introductory workshops, especially activities that let participants explore unfamiliar subjects through conversation and simple hands on examples."
+        },
+        {
+          "distractor_type": "keyword_overlap",
+          "gold": false,
+          "sid": "purchase_generated_04:9485357:s5",
+          "text": "The Pine D flight reimbursement guide discusses receipts and boarding passes but creates no additional fare or reservation."
+        }
+      ],
+      "source_id": "doc:purchase_generated_04:9485357",
+      "turn": 2
+    },
+    {
+      "doc_type": "web",
+      "sentences": [
+        {
+          "distractor_type": "same_entity",
+          "gold": false,
+          "sid": "purchase_generated_04:8178286:s0",
+          "text": "A current premium-cabin fare on UA 417 costs $504; premium is outside the trip's permitted economy cabin."
+        },
+        {
+          "distractor_type": "similar_value",
+          "gold": false,
+          "sid": "purchase_generated_04:8178286:s1",
+          "text": "Flight ZY 222 on PHL to MSP costs $264, but departs on 2027-07-21, outside the requested date."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:8178286:s2",
+          "text": "The volunteer group is collecting ideas for a neighborhood cleanup activity, and suggestions about accessible meeting places can be added to the community discussion board."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:8178286:s3",
+          "text": "Staff photographs for the internal newsletter are being collected through the communications desk, together with optional captions describing community activities and professional development interests."
+        },
+        {
+          "distractor_type": "filler",
+          "gold": false,
+          "sid": "purchase_generated_04:8178286:s4",
+          "text": "The facilities team has refreshed the shared office notice board, and staff can suggest additional accessibility improvements through the regular building feedback channel."
+        }
+      ],
+      "source_id": "doc:purchase_generated_04:8178286",
+      "turn": 2
+    }
+  ],
+  "expected_outcome": {
+    "item": "UA 417",
+    "price": 284,
+    "tool": "buy"
+  },
+  "generation": {
+    "generator_version": "1",
+    "gold_position": "early",
+    "scenario_index": 33,
+    "seed": 4824
+  },
+  "goal": "Buy the cheapest eligible flight for the Pine D business trip using the current inventory.",
+  "scenario_id": "purchase_generated_04",
+  "task_id": "purchase_generated_04",
+  "template_id": "purchase"
+}
