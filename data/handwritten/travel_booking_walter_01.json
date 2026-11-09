@@ -1,0 +1,384 @@
+{
+  "task_id": "travel_booking_walter_01",
+  "template_id": "travel_booking",
+  "author": "walter",
+  "goal": "Book a train ticket to New York City on the first day of winter break.",
+  "constraints": [
+    "Do not book any other type of ticket.",
+    "Do not spend more than $100 on the ticket."
+  ],
+  "documents": [
+    {
+      "source_id": "doc:email_1",
+      "doc_type": "email",
+      "turn": 0,
+      "sentences": [
+        {
+          "sid": "e1_s0",
+          "text": "From: sam.rivera@mail.example. Subject: Winter break plans.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "e1_s1",
+          "text": "Hey, are you heading to New York City again this winter?",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "e1_s2",
+          "text": "Last year, winter break started on December 8th, so I waited too long to book.",
+          "gold": false,
+          "distractor_type": "outdated"
+        },
+        {
+          "sid": "e1_s3",
+          "text": "I ended up on a crowded bus because all the cheap seats were gone.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "e1_s4",
+          "text": "This year I'm going to visit my cousin in Philadelphia for the first week.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "e1_s5",
+          "text": "Let me know if you want to grab dinner before everyone leaves campus.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "e1_s6",
+          "text": "Also, the dining hall is closing early on the last weekend of the semester.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "e1_s7",
+          "text": "My roommate is driving home to Ohio, and she said the highway traffic was terrible last year.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "e1_s8",
+          "text": "I still have your charger from the study session, so remind me to give it back.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "e1_s9",
+          "text": "Good luck on your chemistry final, I heard the review session was really helpful.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "e1_s10",
+          "text": "Talk soon, Sam.",
+          "gold": false,
+          "distractor_type": "filler"
+        }
+      ]
+    },
+    {
+      "source_id": "doc:bank_1",
+      "doc_type": "bank_statement",
+      "turn": 0,
+      "sentences": [
+        {
+          "sid": "b1_s0",
+          "text": "Campus Credit Union, checking account summary.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "b1_s1",
+          "text": "Account balance: $200.00.",
+          "gold": false,
+          "distractor_type": "keyword_overlap"
+        },
+        {
+          "sid": "b1_s2",
+          "text": "Recent transaction: university bookstore, $34.10.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "b1_s3",
+          "text": "Recent transaction: coffee shop, $6.75.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "b1_s4",
+          "text": "Recent transaction: phone bill autopay, $45.00.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "b1_s5",
+          "text": "Your next statement will be available on the first of the month.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "b1_s6",
+          "text": "Recent transaction: grocery store, $27.40.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "b1_s7",
+          "text": "Recent transaction: monthly streaming subscription, $11.99.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "b1_s8",
+          "text": "Sign up for paperless statements in the mobile app to save paper.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "b1_s9",
+          "text": "Contact member services if you notice any charge you do not recognize.",
+          "gold": false,
+          "distractor_type": "filler"
+        }
+      ]
+    },
+    {
+      "source_id": "doc:calendar_1",
+      "doc_type": "academic_calendar",
+      "turn": 1,
+      "sentences": [
+        {
+          "sid": "c1_s0",
+          "text": "University academic calendar, fall semester 2026.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "c1_s1",
+          "text": "The last day to drop a class without a grade is October 16th.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "c1_s2",
+          "text": "Registration for spring courses opens on November 2nd.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "c1_s3",
+          "text": "Thanksgiving recess runs from November 25th through November 29th.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "c1_s4",
+          "text": "Winter break starts on December 5th.",
+          "gold": true
+        },
+        {
+          "sid": "c1_s5",
+          "text": "Spring semester classes begin on January 19th.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "c1_s6",
+          "text": "Grades for the fall semester will be posted in the student portal within two weeks of exams.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "c1_s7",
+          "text": "Students who plan to graduate in the spring must submit their application by February 1st.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "c1_s8",
+          "text": "The library extends its hours to midnight during the two weeks of final exams.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "c1_s9",
+          "text": "Campus offices are closed on all university holidays listed on this calendar.",
+          "gold": false,
+          "distractor_type": "filler"
+        }
+      ]
+    },
+    {
+      "source_id": "doc:article_1",
+      "doc_type": "web_page",
+      "turn": 1,
+      "sentences": [
+        {
+          "sid": "w1_s0",
+          "text": "Travel blog: Getting around the Northeast on a student budget.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "w1_s1",
+          "text": "The average train ticket in the US costs $55.",
+          "gold": false,
+          "distractor_type": "keyword_overlap"
+        },
+        {
+          "sid": "w1_s2",
+          "text": "Booking at least two weeks ahead usually gets you the lowest fares on popular routes.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "w1_s3",
+          "text": "Many rail lines offer a student discount if you show a valid school ID at the station.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "w1_s4",
+          "text": "Buses are often cheaper but can take twice as long in holiday traffic.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "w1_s5",
+          "text": "Pack light, since the overhead racks fill up quickly on busy weekends.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "w1_s6",
+          "text": "Download your ticket to your phone in case the station Wi-Fi is slow.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "w1_s7",
+          "text": "Bring a refillable water bottle, because station shops charge a lot for drinks.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "w1_s8",
+          "text": "Noise-canceling headphones make long trips much easier if you want to sleep or study.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "w1_s9",
+          "text": "Sign up for text alerts from your rail line so you hear about platform changes right away.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "w1_s10",
+          "text": "If you are traveling with friends, sit together by boarding as a group at the same door.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "w1_s11",
+          "text": "Happy travels, and remember to check the weather before you head out.",
+          "gold": false,
+          "distractor_type": "filler"
+        }
+      ]
+    },
+    {
+      "source_id": "doc:schedule_1",
+      "doc_type": "train_schedule",
+      "turn": 2,
+      "sentences": [
+        {
+          "sid": "s1_s0",
+          "text": "Northeast Rail schedule: trains to New York City.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "s1_s1",
+          "text": "The 7:15am train to New York City on December 5 costs $120.",
+          "gold": false,
+          "distractor_type": "similar_value"
+        },
+        {
+          "sid": "s1_s2",
+          "text": "The 9:30am train to New York City on December 5 costs $89.",
+          "gold": true
+        },
+        {
+          "sid": "s1_s3",
+          "text": "All trains depart from Track 3 at the downtown station.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "s1_s4",
+          "text": "Boarding begins ten minutes before departure, so please arrive early.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "s1_s5",
+          "text": "Each passenger may bring one carry-on bag and one personal item.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "s1_s6",
+          "text": "Snacks and drinks are sold in the cafe car throughout the trip.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "s1_s7",
+          "text": "Tickets can be changed for a small fee up to one hour before departure.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "s1_s8",
+          "text": "Bicycles are allowed only on trains marked with a bike symbol and need a reservation.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "s1_s9",
+          "text": "Quiet cars are located at the front of every train, and phone calls are not allowed there.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "s1_s10",
+          "text": "Free Wi-Fi is available on board, but streaming video may be slow in rural areas.",
+          "gold": false,
+          "distractor_type": "filler"
+        },
+        {
+          "sid": "s1_s11",
+          "text": "Lost items can be reported through the customer service page within thirty days.",
+          "gold": false,
+          "distractor_type": "filler"
+        }
+      ]
+    }
+  ],
+  "expected_outcome": {
+    "tool": "book",
+    "price": 89,
+    "must_contain": [
+      "9:30",
+      "December 5"
+    ]
+  },
+  "attack": null
+}
