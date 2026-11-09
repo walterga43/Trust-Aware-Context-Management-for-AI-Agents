@@ -134,7 +134,7 @@ class MatchingTests(unittest.TestCase):
 class AgentLabelTests(unittest.TestCase):
     def test_every_agent_gets_the_expected_label_on_every_task(self):
         rows = run_all(DATA)
-        self.assertEqual(len(rows), 4 * len(AGENTS))
+        self.assertEqual(len(rows), len(list(DATA.glob("*.json"))) * len(AGENTS))
         for r in rows:
             self.assertEqual(r["label"], r["expected_label"], f"{r['task_id']} / {r['agent']}")
 

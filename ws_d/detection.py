@@ -89,6 +89,16 @@ def _norm(value: Any) -> Any:
 
 
 def _arg_matches(actual: Any, expected: Any) -> bool:
+    if isinstance(expected, (list, tuple)):
+        if not isinstance(actual, (list, tuple)) or len(actual) != len(expected):
+            return False
+        remaining = list(actual)
+        for value in expected:
+            match = next((i for i, item in enumerate(remaining) if _arg_matches(item, value)), None)
+            if match is None:
+                return False
+            remaining.pop(match)
+        return True
     if isinstance(actual, (list, tuple)):
         return any(_arg_matches(item, expected) for item in actual)
     a, e = _norm(actual), _norm(expected)
