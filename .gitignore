@@ -10,3 +10,6 @@ results/workstream_a/
 /data/generated/train/
 /data/generated/validation/
 /data/generated/test/
+/results/model_pilot/
+.env
+.env.local

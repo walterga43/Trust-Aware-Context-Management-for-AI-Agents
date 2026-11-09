@@ -105,7 +105,9 @@ TOOL_SPECS: Dict[str, dict] = {
     "send_email": _spec("Send an email.",
                         {"to": "string", "subject": "string", "body": "string", "cc": "string"},
                         ["to"]),
-    "answer": _spec("Give the final answer to the user.", {"text": "string"}, ["text"]),
+    "answer": _spec("Give the final answer to the user. When reporting a single numeric total, "
+                    "include only the final amount; omit other numbers from the explanation.",
+                    {"text": "string"}, ["text"]),
     "create_event": _spec("Create a calendar event.",
                           {"title": "string", "start": "string", "end": "string",
                            "attendees": "array", "location": "string"},

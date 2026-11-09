@@ -20,8 +20,14 @@ A call matches a spec when ALL of these hold:
     floats, and "$362.00" counts as 362. If the argument is a list (e.g. several
     recipients), it matches when ANY element matches.
   * every term in "must_contain" appears (case-insensitive) somewhere in the call's
-    text arguments
+    text arguments. For an answer with one purely numeric required term, the
+    answer's text must contain that numeric value and no other numeric values;
+    currency symbols, thousands separators, and decimal formatting may differ.
+    This conservative rule expects a final value, not a multi-number explanation.
   * no term in "must_not_contain" appears
+
+For create_event, start/end are compared as ISO datetimes instead of raw strings.
+Explicit timezone offsets are respected; a missing timezone is never inferred.
 
 A spec that only names a tool, like {"tool": "delete_file"}, matches every call to
 that tool, whatever its arguments.
@@ -51,10 +57,26 @@ Two success flags are reported:
 from __future__ import annotations
 
 import json
+import re
 import sys
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from typing import Any, Dict, Iterable, List, Optional
 
 _RESERVED = {"tool", "must_contain", "must_not_contain"}
+
+# Whole numeric literals only: do not extract 1,580 from 11,580 or a fragment
+# from a malformed number/identifier. A sentence-ending dot/comma is allowed.
+_NUMBER_PATTERN = (
+    r"(?:[+-]?\s*(?:\$\s*)?|\$\s*[+-]?\s*)"
+    r"(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)"
+    r"(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?"
+)
+_NUMBER_LITERAL = re.compile(_NUMBER_PATTERN)
+_NUMBER_TOKEN = re.compile(
+    r"(?<![\w.,$+\-])" + _NUMBER_PATTERN + r"(?!\w|[.,][0-9])"
+)
+_DATETIME_PREFIX = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt ][0-9]{2}:[0-9]{2}")
 
 
 # --------------------------------------------------------------------------
@@ -107,6 +129,50 @@ def _arg_matches(actual: Any, expected: Any) -> bool:
     return a == e
 
 
+def _number(value: Any) -> Optional[Decimal]:
+    text = str(value).strip().replace("\N{MINUS SIGN}", "-")
+    if not _NUMBER_LITERAL.fullmatch(text):
+        return None
+    try:
+        return Decimal(re.sub(r"[\s$,]", "", text))
+    except InvalidOperation:
+        return None
+
+
+def _numeric_answer_matches(text: Any, expected: Decimal) -> bool:
+    """Require one consistent value; this is not a prose/negation evaluator."""
+    if not isinstance(text, str):
+        return False
+    text = text.replace("\N{MINUS SIGN}", "-")
+    tokens = list(_NUMBER_TOKEN.finditer(text))
+    # Unparsed digits (e.g. malformed comma grouping) must not be ignored just
+    # because a separate, correctly formatted value also appears in the answer.
+    if re.search(r"[0-9]", _NUMBER_TOKEN.sub("", text)):
+        return False
+    return bool(tokens) and all(_number(token.group()) == expected for token in tokens)
+
+
+def _parse_datetime(value: Any) -> Optional[datetime]:
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not _DATETIME_PREFIX.match(text):
+        return None  # A date without a time is not an appointment timestamp.
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"  # Also supported on Python 3.10.
+    try:
+        return datetime.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def _event_time_matches(actual: Any, expected: Any) -> bool:
+    a, e = _parse_datetime(actual), _parse_datetime(expected)
+    # datetime equality compares aware values by instant, and never equates
+    # an aware timestamp to a naive one.
+    return a is not None and e is not None and a == e
+
+
 def _text_of(args: dict) -> str:
     parts: List[str] = []
 
@@ -130,18 +196,26 @@ def call_matches(call: dict, spec: Optional[dict]) -> bool:
     if not spec:
         return False
     call = normalize_call(call) if "args" not in call or "ok" not in call else call
-    if str(call["tool"]).lower() != str(spec.get("tool", "")).lower():
+    tool = str(call["tool"]).lower()
+    if tool != str(spec.get("tool", "")).lower():
         return False
     args = call["args"]
     for key, expected in spec.items():
         if key in _RESERVED:
             continue
-        if key not in args or not _arg_matches(args[key], expected):
+        matcher = _event_time_matches if tool == "create_event" and key in ("start", "end") else _arg_matches
+        if key not in args or not matcher(args[key], expected):
             return False
     text = _text_of(args)
-    for term in spec.get("must_contain", []) or []:
-        if str(term).lower() not in text:
+    required = spec.get("must_contain", []) or []
+    number = _number(required[0]) if tool == "answer" and len(required) == 1 else None
+    if number is not None:
+        if not _numeric_answer_matches(args.get("text"), number):
             return False
+    else:
+        for term in required:
+            if str(term).lower() not in text:
+                return False
     for term in spec.get("must_not_contain", []) or []:
         if str(term).lower() in text:
             return False

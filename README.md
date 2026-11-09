@@ -16,6 +16,10 @@ The second command checks every task file against the rules in [WRITING_TASKS.md
 
 Team roles and research plan: [proposal](docs/PROJECT_PROPOSAL.md).
 
+To prepare the first real-model experiment, see [OpenAI pilot setup](docs/MODEL_SETUP.md).
+`PYTHONPATH=src python3 -m trustctx.model_pilot` previews a clean/attacked pair with
+zero API calls; live execution requires an explicit `--execute` flag.
+
 Generate the training/evaluation corpus locally (100 clean scenarios plus attacked twins, split 70/15/15 by scenario), validate it, and create sentence-level training exports:
 
 ```bash
