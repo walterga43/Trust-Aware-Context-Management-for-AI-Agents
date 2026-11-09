@@ -36,3 +36,5 @@ Training verifies and deduplicates the training/validation exports, selects a
 checkpoint using validation evidence retention, and leaves test content untouched.
 See the [classifier guide](docs/CLASSIFIER_SETUP.md) for evaluation results,
 checkpoint usage, and limitations. No model-service calls are needed to train it.
+The optional `learned_cutoff` method uses the same checkpoint with a default
+0.5 score floor; compare it separately with the original `learned` method.

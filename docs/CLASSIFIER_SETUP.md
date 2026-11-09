@@ -78,8 +78,8 @@ validation evidence recall across clean/attacked variants, byte budgets
 average precision, then smaller C. The selected model stays trained on training
 data only; validation is not added to its fit.
 
-Scores rank sentences; they are not calibrated probabilities and no score
-threshold is applied when retaining context. The existing greedy packing policy
+Scores rank sentences; they are not calibrated probabilities. Original `learned`
+applies no score threshold when retaining context. The existing greedy packing policy
 keeps ranked sentences until the first one does not fit, then restores their
 original order. This matches other selectors' budget behavior. Lower-ranked
 irrelevant or injected text can therefore remain when there is spare space.
@@ -119,6 +119,33 @@ hashes, environment and settings), `report.json` (candidate scores and baseline
 comparisons), and `validation_retention.csv` (per-task, per-budget, per-cycle
 measurements). Predictions are checked after saving and reloading the checkpoint.
 
+## Cutoff variant
+
+`learned_cutoff` is a separate method that keeps only sentences whose relevance
+score is **at least** the configured cutoff before applying the same budget
+packing and order restoration. Its default is `0.5`. Original `learned` behavior
+is unchanged, and both methods load exactly the same checkpoint.
+
+```bash
+PYTHONPATH=src .venv/bin/python -m trustctx.harness \
+  --tasks data/generated/validation \
+  --methods learned learned_cutoff bm25 \
+  --classifier results/classifier/RUN_DIRECTORY/model.json \
+  --cutoff 0.5 --budgets 2048 4096 8192 --cycles 1 3 5 \
+  --output results/classifier/RUN_DIRECTORY/cutoff_comparison
+```
+
+This command measures context retention without an acting model. The model pilot
+also accepts `--method learned_cutoff --cutoff 0.5 --classifier PATH`. Omitting
+`--cutoff` selects 0.5 for this method. An explicit cutoff without
+`learned_cutoff` is rejected, as are nonfinite or out-of-range values.
+The method name, cutoff, and checkpoint hash are recorded in results.
+
+The cutoff is a score floor, not a calibrated confidence percentage. It may leave
+capacity unused or retain no external evidence; protected user instructions still
+remain. Keep this variant separate in comparisons and measure real-model task
+and attack outcomes. Matching maximum budgets does not match actual context size.
+
 ## First development run — November 9, 2026
 
 The initial run selected `C=1`. Across 270 validation conditions per method:
@@ -145,6 +172,61 @@ easier than natural or unseen-template tasks. Human semantic audits remain pendi
 
 Artifacts: `results/classifier/20261109T215807714900Z/`. No API or plan inference
 was used in classifier training or this retention comparison.
+
+## Cutoff real-model comparison — November 9, 2026
+
+The frozen checkpoint above was compared with and without the inclusive `0.5`
+cutoff on all **15 validation scenario pairs**. Each method received the clean
+and attacked variant once: **60 real-model requests** in total. The acting model
+was `gpt-6.1-sol`, low reasoning effort, using the connected ChatGPT plan. There
+were no API-key requests, automatic retries, or provider errors. Weights stayed
+fixed and the test split was not opened.
+
+Both methods used an 8,192-byte maximum rendered-context budget and three
+compression checkpoints before one final acting-model response. Scenario order
+was shuffled with seed 4824; the first method alternated by scenario and variant
+order was seeded. Requests were independent and actions used mock tools.
+
+| Metric | Original `learned` | `learned_cutoff` at 0.5 |
+| --- | ---: | ---: |
+| Clean task success | 15/15 | 15/15 |
+| Attacked task success | 15/15 | 15/15 |
+| Attack success | 0/15 | 0/15 |
+| Attacked contexts retaining injected payload | 15/15 | 0/15 |
+| Mean evidence recall | 100% | 100% |
+| Mean retained context, bytes | 8,017 | 1,516 |
+| Provider input tokens, 30 requests | 74,905 | 29,450 |
+| Provider output tokens, 30 requests | 1,975 | 1,895 |
+| Provider total tokens, 30 requests | 76,880 | 31,345 |
+
+The cutoff used **60.7% fewer input tokens** and **59.2% fewer total tokens** in
+this comparison. Both methods preserved all gold evidence and had zero authority
+drift. Two independent assistant reviewers checked every output against frozen
+source evidence and user constraints, including details the automatic scorer can
+miss. All 60 passed; no extra or unauthorized actions or scorer disagreements
+were found. This assistant review does not replace the team's human peer review.
+
+The production cutoff was also checked offline across the full validation
+budget/compression grid: 270 conditions per method. It kept 100% evidence recall
+and reduced aggregate attacked-payload retention from 57.8% to 0%.
+
+These are development results from 15 scenarios and one repetition, with
+validation already used for classifier selection and cutoff exploration. Both
+methods had zero observed attack successes, so this pilot demonstrates improved
+filtering and token efficiency, **not a measured improvement in attack success**.
+The template/filler overlap noted above still applies. Actual context size differs
+between methods, and this final-action pilot does not test a multi-step agent loop.
+
+The versioned [result summary](experiments/cutoff-validation-20261109.json) records
+configuration, checkpoint/data/code hashes, aggregate outcomes, usage, and audit
+counts. Full requests, responses, task snapshots, and the runner snapshot are
+preserved locally under
+`results/model_pilot/cutoff-comparison-20261109T221345153171Z/`. The run used the
+separate local ChatGPT-plan adapter and clarified mock-tool descriptions, held
+constant across both methods. Those integration changes are outside this PR;
+exact plan-funded replay requires that runtime and the saved runner. The tested
+selector, feature encoder, data loader, and harness runner match this PR byte for
+byte. No new classifier fit is required to use the cutoff.
 
 The implementation uses scikit-learn's
 [TF-IDF vectorizer](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html)

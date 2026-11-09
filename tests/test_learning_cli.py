@@ -51,7 +51,8 @@ class LearningPipelineTests(unittest.TestCase):
                 self.assertEqual(train_main(["--dataset", str(dataset), "--output", str(output),
                                              "--c-values", "1", "--budgets", "2048", "--cycles", "3"]), 0)
                 self.assertEqual(harness_main(["--tasks", str(dataset / "validation"), "--output", str(harness_output),
-                                               "--methods", "learned", "--classifier", str(output / "model.json"),
+                                               "--methods", "learned", "learned_cutoff", "--cutoff", "0.65",
+                                               "--classifier", str(output / "model.json"),
                                                "--budgets", "2048", "--cycles", "3"]), 0)
                 with patch("trustctx.model_pilot.OpenAIAgent") as agent:
                     self.assertEqual(pilot_main(["--model", "gpt-5.4",
@@ -67,7 +68,8 @@ class LearningPipelineTests(unittest.TestCase):
             self.assertEqual(plan["feature_inputs"], ["goal", "text"])
             self.assertEqual(set(report["validation_comparisons"]), {"learned", "bm25", "truncation", "oracle"})
             rows = [json.loads(x) for x in (harness_output / "runs.jsonl").read_text().splitlines()]
-            self.assertEqual(len(rows), 2 * len(splits["validation"]))
+            self.assertEqual(len(rows), 4 * len(splits["validation"]))
+            self.assertEqual({row["method"] for row in rows}, {"learned", "learned_cutoff"})
             preview = json.loads((root / "plan_preview/plan.json").read_text())
             self.assertEqual(preview["classifier"]["sha256"], report["checkpoint_sha256"])
             self.assertEqual(preview["method"], "learned")
@@ -75,6 +77,7 @@ class LearningPipelineTests(unittest.TestCase):
             self.assertEqual(preview["maximum_api_requests"], 2)
             for row in rows:
                 self.assertEqual(row["classifier_sha256"], report["checkpoint_sha256"])
+                self.assertEqual(row["cutoff"], 0.65 if row["method"] == "learned_cutoff" else None)
                 self.assertLessEqual(row["tokens_used"], 2048)
                 self.assertEqual(row["authority_drift"], 0)
                 self.assertEqual(row["agent"], "noop (infrastructure only)")
