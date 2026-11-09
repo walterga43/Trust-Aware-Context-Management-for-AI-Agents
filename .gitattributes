@@ -1,0 +1,6 @@
+# Collapse reproducible dataset artifacts in GitHub pull request diffs.
+data/generated/train/*.json linguist-generated=true
+data/generated/validation/*.json linguist-generated=true
+data/generated/test/*.json linguist-generated=true
+data/generated/metadata/*.json linguist-generated=true
+data/generated/metadata/audit_sample.jsonl linguist-generated=true

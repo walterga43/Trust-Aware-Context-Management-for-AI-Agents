@@ -16,11 +16,11 @@ The second command checks every task file against the rules in [WRITING_TASKS.md
 
 Team roles and research plan: [proposal](docs/PROJECT_PROPOSAL.md).
 
-Generate the training/evaluation corpus (100 clean scenarios plus attacked twins, split 70/15/15 by scenario):
+The included training/evaluation corpus contains 100 clean scenarios plus attacked twins, split 70/15/15 by scenario. Validate it and create local sentence-level training exports:
 
 ```bash
-PYTHONPATH=src python3 -m trustctx.datagen
 PYTHONPATH=src python3 -m trustctx.datagen --validate-only
+PYTHONPATH=src python3 -m trustctx.datagen --export-training
 ```
 
-Generated output is in [data/generated](data/generated/README.md), with per-split task files, sentence-level training labels, a validation report, and a reproducible manifest. The generator uses no model calls. See the [generator guide](src/trustctx/datagen/README.md) for options and limitations.
+The canonical task files, validation report, and reproducible manifest are in [data/generated](data/generated/README.md). Derived training exports are written to the ignored `data/generated/exports/` directory. The generator uses no model calls. See the [generator guide](src/trustctx/datagen/README.md) for regeneration options and limitations.

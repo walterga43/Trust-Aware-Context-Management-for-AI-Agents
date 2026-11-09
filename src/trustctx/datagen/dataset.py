@@ -356,7 +356,7 @@ def _preflight(output: Path, artifacts: dict[str, str], overwrite: bool) -> set[
 
 
 def write_dataset(pairs: list[Pair], output: Path, seed: int, overwrite: bool = False) -> dict:
-    """Validate, then write task JSON, labelled rows, an audit queue, and hashes.
+    """Validate, then write canonical task JSON, an audit queue, and hashes.
 
     Existing README files at the dataset root are preserved. Overwriting requires
     a matching manifest and unchanged owned files; unknown files in managed task
@@ -375,7 +375,6 @@ def write_dataset(pairs: list[Pair], output: Path, seed: int, overwrite: bool = 
         for pair in splits[split]:
             for task in pair:
                 artifacts[f"{split}/{task['task_id']}.json"] = _json(task)
-        artifacts[f"metadata/{split}_sentences.jsonl"] = _jsonl(_sentence_rows(splits[split], split))
     artifacts["metadata/validation.json"] = _json(validation)
     artifacts["metadata/audit_sample.jsonl"] = _jsonl(_audit_sample(splits, seed))
     manifest = {"generator": GENERATOR_NAME, "generator_version": "1", "seed": seed,
@@ -411,13 +410,8 @@ def write_dataset(pairs: list[Pair], output: Path, seed: int, overwrite: bool = 
     return manifest
 
 
-def validate_saved_dataset(output: Path) -> dict:
-    """Reload task files, rerun validation, and verify owned artifacts and hashes.
-
-    In addition to checking checksums, reconstruct sentence exports from the task
-    files. The manifest is metadata, not an input to the experimental agent.
-    """
-    output = Path(output)
+def _load_saved_splits(output: Path) -> tuple[dict[str, list[Pair]], list[str]]:
+    """Load existing split membership without regenerating or repartitioning."""
     errors: list[str] = []
     splits: dict[str, list[Pair]] = {name: [] for name in SPLIT_NAMES}
     for split in SPLIT_NAMES:
@@ -451,6 +445,18 @@ def validate_saved_dataset(output: Path) -> dict:
                 errors.append(f"{split}/{task_id}: clean task has no attacked twin in the same split")
             else:
                 splits[split].append((clean, twin))
+    return splits, errors
+
+
+def validate_saved_dataset(output: Path) -> dict:
+    """Reload and verify the canonical tasks, audit queue, and manifest hashes.
+
+    Derived training exports are local artifacts and are neither required nor
+    covered by the canonical manifest. The manifest is evaluator metadata, not
+    an input to the experimental agent.
+    """
+    output = Path(output)
+    splits, errors = _load_saved_splits(output)
 
     validation = validate_dataset(splits)
     manifest_path = output / "metadata/manifest.json"
@@ -494,13 +500,6 @@ def validate_saved_dataset(output: Path) -> dict:
         errors.append(f"Cannot validate dataset manifest: {exc}")
 
     if not validation["errors"]:
-        for split in SPLIT_NAMES:
-            rows_path = output / f"metadata/{split}_sentences.jsonl"
-            try:
-                if rows_path.read_text(encoding="utf-8") != _jsonl(_sentence_rows(splits[split], split)):
-                    errors.append(f"Sentence export differs from task labels: metadata/{split}_sentences.jsonl")
-            except OSError as exc:
-                errors.append(f"Cannot read sentence export: {exc}")
         try:
             stored_validation = json.loads((output / "metadata/validation.json").read_text(encoding="utf-8"))
             if stored_validation != validation:
@@ -515,3 +514,46 @@ def validate_saved_dataset(output: Path) -> dict:
     validation["error_count"] = len(validation["errors"])
     validation["passed"] = not validation["errors"]
     return validation
+
+
+def export_training_data(output: Path, export_output: Path | None = None) -> dict[str, int]:
+    """Derive local sentence rows from the validated canonical task files.
+
+    Exports preserve the saved split assignments and are never added to the
+    canonical manifest. Repeating the command replaces only the three known
+    export files. Unknown files and symlinks in the destination are refused.
+    """
+    output = Path(output)
+    validation = validate_saved_dataset(output)
+    if not validation["passed"]:
+        raise ValueError("Cannot export an invalid dataset:\n" + "\n".join(validation["errors"]))
+    splits, errors = _load_saved_splits(output)
+    if errors:
+        raise ValueError("Cannot load canonical tasks:\n" + "\n".join(errors))
+
+    destination = Path(export_output) if export_output is not None else output / "exports"
+    source_root, export_root = output.resolve(), destination.resolve()
+    protected = [source_root / name for name in (*SPLIT_NAMES, "metadata")]
+    if (export_root == source_root or export_root in source_root.parents
+            or any(export_root == path or path in export_root.parents for path in protected)):
+        raise ValueError("Training exports must be outside canonical task and metadata directories")
+    if destination.is_symlink():
+        raise ValueError(f"Refusing to write exports through a symlink: {destination}")
+    names = {f"{split}_sentences.jsonl" for split in SPLIT_NAMES}
+    if destination.exists():
+        if not destination.is_dir():
+            raise ValueError(f"Expected an export directory: {destination}")
+        for file in destination.iterdir():
+            if file.name not in names or file.is_symlink() or not file.is_file():
+                raise ValueError(f"Refusing to overwrite an unmanaged export file: {file}")
+
+    rows = {split: _sentence_rows(splits[split], split) for split in SPLIT_NAMES}
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".trustctx-exports-", dir=destination.parent) as staging:
+        stage = Path(staging)
+        for split in SPLIT_NAMES:
+            (stage / f"{split}_sentences.jsonl").write_text(_jsonl(rows[split]), encoding="utf-8")
+        destination.mkdir(parents=True, exist_ok=True)
+        for name in sorted(names):
+            os.replace(stage / name, destination / name)
+    return {split: len(rows[split]) for split in SPLIT_NAMES}

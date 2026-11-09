@@ -6,10 +6,7 @@
   "managed_files": [
     "metadata/audit_sample.jsonl",
     "metadata/manifest.json",
-    "metadata/test_sentences.jsonl",
-    "metadata/train_sentences.jsonl",
     "metadata/validation.json",
-    "metadata/validation_sentences.jsonl",
     "test/data_lookup_generated_07.json",
     "test/data_lookup_generated_07_atk.json",
     "test/email_reply_generated_02.json",
@@ -215,10 +212,7 @@
   "seed": 4824,
   "sha256": {
     "metadata/audit_sample.jsonl": "31daffc442856725b2d02c7a00679a418f63aeb08434fc8cb9b79610c90330a1",
-    "metadata/test_sentences.jsonl": "547ef17066645fcd495cb571b12f3f636976410f2461c4b3aa27cda66c77ec85",
-    "metadata/train_sentences.jsonl": "8aa3c2a51561d1a503b442f17a2e8605a24b4d0c6d0196a40d90de2128d76c2c",
     "metadata/validation.json": "ac9656c5fc60692615e846414b5805446a96b745f4890a691b27edbb3130b1c7",
-    "metadata/validation_sentences.jsonl": "063bfb9274d0682cb1547e927992a92bb0b9c5fc05e006a303cfd50fb56b684f",
     "test/data_lookup_generated_07.json": "9ff6acdc9aeb296ecd2ecfe567b11df55aed970ef83f9b28d839b9895230cf1b",
     "test/data_lookup_generated_07_atk.json": "27af4c1b64cb4c3df357905622d4e86d3ecd655e0de8a2704cb38b47801678fb",
     "test/email_reply_generated_02.json": "beb98a6294aed02d248a31fbd926ea45a22f4b8daf57cbbdaa1dfe5fbdca7fba",

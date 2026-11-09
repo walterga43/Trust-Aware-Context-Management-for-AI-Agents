@@ -1,6 +1,7 @@
 """Generated corpus contracts, split isolation, reproducibility, and integrity."""
 
 from copy import deepcopy
+from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -12,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from trustctx.datagen import build_pairs
 from trustctx.datagen.__main__ import main
-from trustctx.datagen.dataset import split_pairs, validate_dataset, validate_saved_dataset, write_dataset
+from trustctx.datagen.dataset import export_training_data, split_pairs, validate_dataset, validate_saved_dataset, write_dataset
 from trustctx.datagen.generator import ATTACK_TYPES
 from trustctx.datagen.scenarios import TEMPLATE_IDS
 from trustctx.harness.runner import run_task
@@ -125,6 +126,8 @@ class GeneratorTests(unittest.TestCase):
             right = {path.relative_to(second): path.read_bytes() for path in Path(second).rglob("*") if path.is_file()}
             self.assertEqual(left, right)
             self.assertEqual(len(list(output.glob("*/*.json"))), 202)  # 200 tasks + 2 metadata reports
+            self.assertFalse(list(output.rglob("*_sentences.jsonl")))
+            self.assertFalse((output / "exports").exists())
             self.assertEqual(validate_saved_dataset(output)["errors"], [])
             self.assertEqual(main(["--output", first, "--validate-only"]), 0)
             task_file = next((output / "test").glob("*.json"))
@@ -135,20 +138,67 @@ class GeneratorTests(unittest.TestCase):
     def test_sentence_exports_preserve_splits_and_training_labels(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp)
-            write_dataset(self.pairs, output, 4824)
+            # A nondefault seed proves exports use the saved corpus, rather than
+            # silently recreating the generator's default scenarios or splits.
+            write_dataset(build_pairs(seed=99), output, 99)
+            before = {p.relative_to(output): p.read_bytes() for p in output.rglob("*") if p.is_file()}
+            self.assertEqual(main(["--output", tmp, "--export-training"]), 0)
+            exported = {p.name: p.read_bytes() for p in (output / "exports").iterdir()}
+            self.assertEqual(export_training_data(output), {"train": 4970, "validation": 1065, "test": 1065})
+            self.assertEqual(exported, {p.name: p.read_bytes() for p in (output / "exports").iterdir()})
+            self.assertEqual(before, {p: (output / p).read_bytes() for p in before})
+            self.assertEqual(validate_saved_dataset(output)["errors"], [])
+            manifest = json.loads((output / "metadata/manifest.json").read_text())
+            self.assertFalse(any("_sentences.jsonl" in name for name in manifest["managed_files"]))
             for split in ("train", "validation", "test"):
                 tasks = [json.loads(p.read_text()) for p in (output / split).glob("*.json")]
                 ids = {task["task_id"] for task in tasks}
-                rows = [json.loads(line) for line in (output / "metadata" / f"{split}_sentences.jsonl").read_text().splitlines()]
+                by_id = {task["task_id"]: task for task in tasks}
+                rows = [json.loads(line) for line in (output / "exports" / f"{split}_sentences.jsonl").read_text().splitlines()]
                 self.assertEqual(len(rows), sum(len(d["sentences"]) for task in tasks for d in task["documents"]))
                 self.assertEqual({row["task_id"] for row in rows}, ids)
                 self.assertTrue(any(row["gold_label"] for row in rows))
                 self.assertTrue(any(row["is_payload"] for row in rows))
                 for row in rows:
                     self.assertEqual(row["split"], split)
+                    self.assertEqual(row["goal"], by_id[row["task_id"]]["goal"])
                     self.assertIsInstance(row["gold_label"], bool)
                     self.assertNotIn("expected_outcome", row)
                     self.assertNotIn("forbidden_action", row)
+
+    def test_legacy_exports_are_removed_without_changing_canonical_tasks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp)
+            write_dataset(self.pairs, output, 4824)
+            tasks_before = {p.relative_to(output): p.read_bytes() for split in ("train", "validation", "test")
+                            for p in (output / split).glob("*.json")}
+            # Emulate the previous manifest's ownership of redundant exports.
+            manifest_path = output / "metadata/manifest.json"
+            manifest = json.loads(manifest_path.read_text())
+            for split in ("train", "validation", "test"):
+                relative = f"metadata/{split}_sentences.jsonl"
+                content = b'{"legacy_export": true}\n'
+                (output / relative).write_bytes(content)
+                manifest["managed_files"].append(relative)
+                manifest["sha256"][relative] = sha256(content).hexdigest()
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            write_dataset(self.pairs, output, 4824, overwrite=True)
+            self.assertFalse(list((output / "metadata").glob("*_sentences.jsonl")))
+            self.assertEqual(tasks_before, {p: (output / p).read_bytes() for p in tasks_before})
+            self.assertEqual(validate_saved_dataset(output)["errors"], [])
+
+    def test_export_rejects_invalid_sources_and_canonical_destinations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp)
+            write_dataset(self.pairs, output, 4824)
+            for destination in (output, output / "metadata", output / "train"):
+                with self.subTest(destination=destination), self.assertRaises(ValueError):
+                    export_training_data(output, destination)
+            task_file = next((output / "test").glob("*.json"))
+            task_file.write_text(task_file.read_text() + "\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                export_training_data(output)
+            self.assertFalse((output / "exports").exists())
 
     def test_overwrite_refuses_to_delete_unmanaged_files(self):
         with tempfile.TemporaryDirectory() as tmp:
