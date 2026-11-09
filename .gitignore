@@ -13,3 +13,4 @@ results/workstream_a/
 /results/model_pilot/
 .env
 .env.local
+/results/classifier/

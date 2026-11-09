@@ -58,7 +58,16 @@ def prepare(args, config):
     if errors:
         raise ValueError("Task validation failed: " + "; ".join(errors))
     count = tokenizer(args.tokenizer)
-    selector = {"bm25": BM25, "oracle": Oracle, "truncation": Truncation}[args.method]()
+    classifier_path = getattr(args, "classifier", None)
+    if args.method == "learned":
+        if classifier_path is None:
+            raise ValueError("learned requires --classifier PATH")
+        from trustctx.selectors.learned import LearnedSelector
+        selector = LearnedSelector.from_checkpoint(classifier_path)
+    else:
+        if classifier_path is not None:
+            raise ValueError("--classifier requires --method learned")
+        selector = {"bm25": BM25, "oracle": Oracle, "truncation": Truncation}[args.method]()
     prepared = []
     previews = []
     for task in tasks:
@@ -66,6 +75,8 @@ def prepare(args, config):
         row = run_task(task, selector, args.budget, args.cycles,
                        lambda request, env: captured.append(request), count, args.tokenizer)
         request = captured[0]
+        if args.method == "learned":
+            row["classifier_sha256"] = selector.classifier.checkpoint_sha256
         prepared.append((task, request, row))
         previews.append(dict(task_id=task["task_id"],
                              task_sha256=_digest(json.dumps(task, sort_keys=True).encode()),
@@ -80,6 +91,8 @@ def prepare(args, config):
                 budget_scope="Managed context only; API instructions and tool schemas are additional input.",
                 billing_note="Request and output limits are not a dollar spending cap.",
                 provenance=_provenance(), requests=previews)
+    if args.method == "learned":
+        plan["classifier"] = dict(path=str(classifier_path), sha256=selector.classifier.checkpoint_sha256)
     return plan, prepared
 
 
@@ -137,7 +150,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tasks", type=Path, default=Path("data/handwritten"))
     parser.add_argument("--pair", default="email_reply_walter_01", help="Clean task ID; its _atk twin is automatic")
-    parser.add_argument("--method", choices=["bm25", "oracle", "truncation"], default="bm25")
+    parser.add_argument("--method", choices=["bm25", "oracle", "truncation", "learned"], default="bm25")
+    parser.add_argument("--classifier", type=Path, help="JSON checkpoint required by --method learned")
     parser.add_argument("--budget", type=int, default=8192)
     parser.add_argument("--cycles", type=int, default=1)
     parser.add_argument("--tokenizer", choices=["bytes", "cl100k_base"], default="bytes")
