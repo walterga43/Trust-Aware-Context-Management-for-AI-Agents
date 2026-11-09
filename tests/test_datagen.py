@@ -4,6 +4,7 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import unittest
@@ -134,6 +135,52 @@ class GeneratorTests(unittest.TestCase):
             task_file.write_text(task_file.read_text() + "\n", encoding="utf-8")
             self.assertTrue(validate_saved_dataset(output)["errors"])
             self.assertEqual(main(["--output", first, "--validate-only"]), 1)
+
+    def test_metadata_only_checkout_recreates_pinned_corpus(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            complete, checkout = Path(tmp) / "complete", Path(tmp) / "checkout"
+            write_dataset(self.pairs, complete, 4824)
+            shutil.copytree(complete / "metadata", checkout / "metadata")
+            pinned = {p.name: p.read_bytes() for p in (checkout / "metadata").iterdir()}
+            self.assertEqual(main(["--output", str(checkout)]), 0)
+            self.assertEqual(pinned, {p.name: p.read_bytes() for p in (checkout / "metadata").iterdir()})
+            self.assertEqual(validate_saved_dataset(checkout)["errors"], [])
+            task_paths = [p.relative_to(complete) for split in ("train", "validation", "test")
+                          for p in (complete / split).glob("*.json")]
+            self.assertEqual(len(task_paths), 200)
+            for relative in task_paths:
+                self.assertEqual((complete / relative).read_bytes(), (checkout / relative).read_bytes())
+            # A complete corpus still requires explicit regeneration permission.
+            with self.assertRaises(FileExistsError):
+                write_dataset(self.pairs, checkout, 4824)
+
+    def test_metadata_only_checkout_rejects_seed_checksum_and_split_drift(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            complete = Path(tmp) / "complete"
+            write_dataset(self.pairs, complete, 4824)
+            for change in ("seed", "checksum", "split"):
+                with self.subTest(change=change):
+                    checkout = Path(tmp) / change
+                    shutil.copytree(complete / "metadata", checkout / "metadata")
+                    manifest_path = checkout / "metadata/manifest.json"
+                    manifest = json.loads(manifest_path.read_text())
+                    if change == "checksum":
+                        task_path = next(path for path in manifest["sha256"] if path.startswith("train/"))
+                        manifest["sha256"][task_path] = "0" * 64
+                    elif change == "split":
+                        task_path = next(path for path in manifest["sha256"] if path.startswith("train/"))
+                        moved_path = task_path.replace("train/", "test/", 1)
+                        manifest["sha256"][moved_path] = manifest["sha256"].pop(task_path)
+                        manifest["managed_files"] = [moved_path if path == task_path else path
+                                                     for path in manifest["managed_files"]]
+                    if change != "seed":
+                        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+                    pinned = {p.name: p.read_bytes() for p in (checkout / "metadata").iterdir()}
+                    seed = 99 if change == "seed" else 4824
+                    with self.assertRaises(ValueError):
+                        write_dataset(build_pairs(seed=seed), checkout, seed)
+                    self.assertEqual(pinned, {p.name: p.read_bytes() for p in (checkout / "metadata").iterdir()})
+                    self.assertFalse(any((checkout / split).exists() for split in ("train", "validation", "test")))
 
     def test_sentence_exports_preserve_splits_and_training_labels(self):
         with tempfile.TemporaryDirectory() as tmp:

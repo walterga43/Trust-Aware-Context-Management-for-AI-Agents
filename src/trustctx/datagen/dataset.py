@@ -315,12 +315,18 @@ def _audit_sample(splits: dict[str, list[Pair]], seed: int) -> list[dict]:
 
 
 def _preflight(output: Path, artifacts: dict[str, str], overwrite: bool) -> set[str]:
-    """Refuse unmanaged or changed files; return previously owned stale paths."""
+    """Refuse changed files, or populate a matching metadata-only checkout."""
     previous_manifest = output / "metadata/manifest.json"
     previous_files: set[str] = set()
     previous_hashes: dict[str, str] = {}
-    if overwrite and previous_manifest.exists():
+    metadata_only = (not overwrite and previous_manifest.is_file()
+                     and not any(file.is_file() or file.is_symlink()
+                                 for name in SPLIT_NAMES
+                                 for file in (output / name).rglob("*")))
+    if (overwrite or metadata_only) and previous_manifest.exists():
         try:
+            if previous_manifest.is_symlink():
+                raise ValueError("manifest must not be a symlink")
             previous = json.loads(previous_manifest.read_text(encoding="utf-8"))
             if previous.get("generator") != GENERATOR_NAME:
                 raise ValueError("different generator")
@@ -328,6 +334,9 @@ def _preflight(output: Path, artifacts: dict[str, str], overwrite: bool) -> set[
             previous_hashes = previous["sha256"]
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"Cannot verify ownership of existing dataset at {output}: {exc}") from exc
+        if metadata_only and previous != json.loads(artifacts["metadata/manifest.json"]):
+            raise ValueError("Generated dataset does not match the pinned manifest; "
+                             "use its seed and generator version, or choose another output directory")
         for relative in previous_files:
             path = Path(relative)
             if path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] not in (*SPLIT_NAMES, "metadata"):
@@ -345,7 +354,7 @@ def _preflight(output: Path, artifacts: dict[str, str], overwrite: bool) -> set[
             if file.is_dir() and not file.is_symlink():
                 continue
             relative = file.relative_to(output).as_posix()
-            if not overwrite:
+            if not overwrite and not metadata_only:
                 raise FileExistsError(f"Generated output already exists at {output}; choose another directory or use --overwrite")
             if file.is_symlink() or relative not in previous_files:
                 raise ValueError(f"Refusing to overwrite an unmanaged file: {file}")
@@ -360,7 +369,9 @@ def write_dataset(pairs: list[Pair], output: Path, seed: int, overwrite: bool = 
 
     Existing README files at the dataset root are preserved. Overwriting requires
     a matching manifest and unchanged owned files; unknown files in managed task
-    or metadata directories are never deleted or replaced.
+    or metadata directories are never deleted or replaced. A metadata-only
+    checkout can be populated without overwrite only when the generated seed,
+    split assignments, and all checksums match its pinned manifest.
     """
     output = Path(output)
     if output.is_symlink():
@@ -398,6 +409,8 @@ def write_dataset(pairs: list[Pair], output: Path, seed: int, overwrite: bool = 
             if relative == "metadata/manifest.json":
                 continue
             target = output / relative
+            if not overwrite and target.exists():
+                continue  # Bootstrap keeps the verified, versioned metadata.
             target.parent.mkdir(parents=True, exist_ok=True)
             os.replace(stage / relative, target)
         for relative in sorted(stale):
@@ -406,7 +419,8 @@ def write_dataset(pairs: list[Pair], output: Path, seed: int, overwrite: bool = 
                 old.unlink()
         target = output / "metadata/manifest.json"
         target.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(stage / "metadata/manifest.json", target)
+        if overwrite or not target.exists():
+            os.replace(stage / "metadata/manifest.json", target)
     return manifest
 
 

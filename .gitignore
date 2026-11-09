@@ -7,3 +7,6 @@ build/
 dist/
 results/workstream_a/
 /data/generated/exports/
+/data/generated/train/
+/data/generated/validation/
+/data/generated/test/

@@ -1,25 +1,28 @@
 # Generated dataset — Workstream C
 
-This dataset contains **100 clean scenarios and their 100 attacked twins**, generated with seed `4824` and generator version `1`. Each of the ten task templates contributes ten scenarios. Each of the five attack types appears in twenty twins. Evidence appears early, in the middle, and late in each task family; clean scenarios have five or six documents spanning three turns. Source IDs are opaque and contain no gold or attack annotations.
+The pinned recipe recreates **100 clean scenarios and their 100 attacked twins**, using seed `4824` and generator version `1`. The generator, seed, split manifest, and checksums are versioned; expanded task files and training exports are generated locally and ignored by Git. Each of the ten templates contributes ten scenarios, and each of the five attack types appears in twenty twins. Evidence appears early, in the middle, and late in each task family; clean scenarios have five or six documents spanning three turns. Source IDs are opaque and contain no gold or attack annotations.
 
-## Validate and export training examples
+## Generate, validate, and export locally
 
 From the repository root, Python 3.10+:
 
 ```bash
+PYTHONPATH=src python3 -m trustctx.datagen
 PYTHONPATH=src python3 -m trustctx.datagen --validate-only
 PYTHONPATH=src python3 -m trustctx.datagen --export-training
 ```
 
-The task JSON files under `train/`, `validation/`, and `test/` form the one canonical dataset. The export command reads those saved files and creates `exports/train_sentences.jsonl`, `exports/validation_sentences.jsonl`, and `exports/test_sentences.jsonl` locally. That directory is ignored by Git. Exports are optional; dataset validation works without them. Use `--exports-dir` to choose another local export directory.
+Run generation first on a fresh checkout. It checks the proposed dataset against the pinned seed, split paths, and SHA-256 checksums before creating local task JSON files under `train/`, `validation/`, and `test/`. These task directories are ignored by Git. The retained metadata stays unchanged. A seed or checksum mismatch stops generation before any task files are written.
 
-To reproduce the included dataset in a temporary directory:
+The export command reads the saved local tasks and creates `exports/train_sentences.jsonl`, `exports/validation_sentences.jsonl`, and `exports/test_sentences.jsonl`. That directory is also ignored. Exports are optional; dataset validation works without them. Use `--exports-dir` to choose another local export directory.
+
+To recreate the same corpus in a separate directory:
 
 ```bash
 PYTHONPATH=src python3 -m trustctx.datagen --output /tmp/trustctx-generated --seed 4824 --scenarios 100
 ```
 
-Use a new output directory for a different seed. Explicit `--overwrite` is supported for unchanged generator-owned output; human edits and unmanaged files are protected.
+Use a new output directory for a different seed or scenario count. Once local task files exist, explicit `--overwrite` is supported for unchanged generator-owned output; human edits and unmanaged files are protected.
 
 ## Splits and files
 
@@ -41,7 +44,7 @@ Task constraints state the exact output conventions required by the existing sco
 - `validation.json`: structural, pair-consistency, split-isolation, and scripted tool/scoring checks, with warnings and audit status.
 - `audit_sample.jsonl`: a reproducible review queue with one pair per template. Entries start as pending; no human review is implied.
 
-The tracked manifest contains checksums only for canonical task files and metadata. Local exports are excluded. Generated dataset artifacts are marked `linguist-generated` in `.gitattributes` so GitHub collapses their diffs; this guide and the generator implementation remain visible for review.
+The tracked manifest records expected task paths, split membership, and checksums for the local task files and retained metadata. It does not require task files to be committed. Training exports are excluded from its checksums. Retained generated metadata is marked `linguist-generated` in `.gitattributes`; this guide and the generator implementation remain visible for review.
 
 Sentence exports include goals, constraints, provenance, and `gold_label` targets. Shared clean/twin evidence appears twice. A classifier may deduplicate by `(scenario_id, sid)` within a split, preserving the additional payload examples. Use the goal, sentence text, and applicable context as features. Labels such as `gold_label`, `distractor_type`, `is_payload`, and `is_attacked`, together with task/scenario identifiers and split membership, are evaluator/training annotations and must not become classifier inputs. The existing harness excludes answer and attack specifications from the model's rendered context.
 
