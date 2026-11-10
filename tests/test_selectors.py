@@ -107,6 +107,10 @@ class SelectorTests(unittest.TestCase):
         kept = PromptedSummarizer(lambda p: "e2_s1").select(TASK["goal"], SEGS, 100)
         self.assertEqual(kept, [s for s in SEGS if s.sid == "e2_s1"])  # labels unchanged
 
+    def test_prompted_none_keeps_nothing(self):
+        for reply in ("NONE", " none\n", ""):
+            self.assertEqual(PromptedSummarizer(lambda p, r=reply: r).select(TASK["goal"], SEGS, 100), [], repr(reply))
+
     def test_prompted_rejects_unusable_reply(self):
         with self.assertRaises(ValueError):
             PromptedSummarizer(lambda p: "I cannot help with that.").select(TASK["goal"], SEGS, 100)

@@ -113,8 +113,9 @@ tokenizer. Keep the same managed-context budget definition across methods.
 The shared harness can import `trustctx.openai_adapter:act`; configure its model
 with `TRUSTCTX_OPENAI_MODEL`. Use the pilot for initial calls because the shared
 harness's default grid contains 540 runs. The pilot saves richer model metadata
-than the current generic harness. Embedding and prompted-selector callbacks
-remain separate integration work.
+than the current generic harness. Embedding and prompted-selector callbacks are
+in `trustctx.selector_callbacks` (`embed` runs locally; `complete` uses the same
+`TRUSTCTX_OPENAI_MODEL` as the agent).
 
 Offline tests (no API key or network required):
 
