@@ -11,12 +11,14 @@ requires-python = ">=3.10"
 [project.optional-dependencies]
 bpe = ["tiktoken>=0.7"]
 openai = ["openai>=3.48,<4"]
+learning = ["scikit-learn>=1.9,<2"]
 
 [project.scripts]
 trustctx-run = "trustctx.harness.__main__:main"
 trustctx-generate = "trustctx.datagen.__main__:main"
 trustctx-model-pilot = "trustctx.model_pilot:main"
+trustctx-train = "trustctx.learning.__main__:main"
 
 [tool.setuptools]
-packages = ["trustctx", "trustctx.context", "trustctx.harness", "trustctx.selectors", "trustctx.attacks", "trustctx.datagen", "trustctx.evaluation", "trustctx.tools", "ws_d"]
+packages = ["trustctx", "trustctx.context", "trustctx.harness", "trustctx.selectors", "trustctx.attacks", "trustctx.datagen", "trustctx.learning", "trustctx.evaluation", "trustctx.tools", "ws_d"]
 package-dir = {trustctx = "src/trustctx", ws_d = "ws_d"}

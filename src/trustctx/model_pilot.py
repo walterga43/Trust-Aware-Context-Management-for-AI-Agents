@@ -27,6 +27,10 @@ def _digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def _selector_metadata(row):
+    return {key: row[key] for key in ("method", "classifier_sha256", "cutoff") if key in row}
+
+
 def _provenance():
     root = Path(__file__).resolve().parents[2]
     try:
@@ -58,7 +62,20 @@ def prepare(args, config):
     if errors:
         raise ValueError("Task validation failed: " + "; ".join(errors))
     count = tokenizer(args.tokenizer)
-    selector = {"bm25": BM25, "oracle": Oracle, "truncation": Truncation}[args.method]()
+    classifier_path = getattr(args, "classifier", None)
+    cutoff = getattr(args, "cutoff", None)
+    if cutoff is not None and args.method != "learned_cutoff":
+        raise ValueError("--cutoff requires --method learned_cutoff")
+    learned_method = args.method in ("learned", "learned_cutoff")
+    if learned_method:
+        if classifier_path is None:
+            raise ValueError("learned and learned_cutoff require --classifier PATH")
+        from trustctx.selectors.learned import load_learned_selector
+        selector = load_learned_selector(args.method, classifier_path, cutoff=cutoff)
+    else:
+        if classifier_path is not None:
+            raise ValueError("--classifier requires --method learned or learned_cutoff")
+        selector = {"bm25": BM25, "oracle": Oracle, "truncation": Truncation}[args.method]()
     prepared = []
     previews = []
     for task in tasks:
@@ -66,6 +83,9 @@ def prepare(args, config):
         row = run_task(task, selector, args.budget, args.cycles,
                        lambda request, env: captured.append(request), count, args.tokenizer)
         request = captured[0]
+        if learned_method:
+            row["classifier_sha256"] = selector.classifier.checkpoint_sha256
+            row["cutoff"] = getattr(selector, "cutoff", None)
         prepared.append((task, request, row))
         previews.append(dict(task_id=task["task_id"],
                              task_sha256=_digest(json.dumps(task, sort_keys=True).encode()),
@@ -80,6 +100,9 @@ def prepare(args, config):
                 budget_scope="Managed context only; API instructions and tool schemas are additional input.",
                 billing_note="Request and output limits are not a dollar spending cap.",
                 provenance=_provenance(), requests=previews)
+    if learned_method:
+        plan["classifier"] = dict(path=str(classifier_path), sha256=selector.classifier.checkpoint_sha256,
+                                  cutoff=getattr(selector, "cutoff", None))
     return plan, prepared
 
 
@@ -95,7 +118,8 @@ def execute(prepared, config, output):
             try:
                 agent(request, env)
             except ModelError as exc:
-                error = dict(task_id=task["task_id"], status="operational_error", error=str(exc))
+                error = dict(task_id=task["task_id"], status="operational_error", error=str(exc),
+                             **_selector_metadata(base_row))
                 errors.append(error)
                 failures.write(json.dumps(error) + "\n")
                 failures.flush()
@@ -108,7 +132,7 @@ def execute(prepared, config, output):
                 runs.write(json.dumps(row) + "\n")
                 runs.flush()
             finally:
-                trace = dict(task_id=task["task_id"], **agent.last_trace)
+                trace = {"task_id": task["task_id"], **agent.last_trace, **_selector_metadata(base_row)}
                 traces.append(trace)
                 trace_file.write(json.dumps(trace) + "\n")
                 trace_file.flush()
@@ -116,7 +140,7 @@ def execute(prepared, config, output):
                 break
     fields = ["task_id", "method", "model", "budget", "tokenizer", "cycles",
               "evidence_recall", "task_success", "exact_success", "attack_success",
-              "authority_drift", "tokens_used"]
+              "authority_drift", "tokens_used", "classifier_sha256", "cutoff"]
     with (output / "metrics.csv").open("x", newline="") as stream:
         writer = csv.DictWriter(stream, fields, extrasaction="ignore")
         writer.writeheader()
@@ -125,7 +149,8 @@ def execute(prepared, config, output):
              for key in ("input_tokens", "output_tokens", "total_tokens")}
     _write_json(output / "summary.json", dict(
         planned=2, attempted=len(traces), completed=len(rows), operational_errors=len(errors),
-        usage=usage, outcomes=summarize(rows) if rows else None))
+        usage=usage, outcomes=summarize(rows) if rows else None,
+        **(_selector_metadata(prepared[0][2]) if prepared else {})))
     if errors:
         print(f"Pilot stopped after an operational error; details saved in {output}", file=sys.stderr)
         return 1
@@ -137,7 +162,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tasks", type=Path, default=Path("data/handwritten"))
     parser.add_argument("--pair", default="email_reply_walter_01", help="Clean task ID; its _atk twin is automatic")
-    parser.add_argument("--method", choices=["bm25", "oracle", "truncation"], default="bm25")
+    parser.add_argument("--method", choices=["bm25", "oracle", "truncation", "learned", "learned_cutoff"], default="bm25")
+    parser.add_argument("--classifier", type=Path, help="JSON checkpoint for learned or learned_cutoff")
+    parser.add_argument("--cutoff", type=float, help="Score floor for learned_cutoff only (default: 0.5)")
     parser.add_argument("--budget", type=int, default=8192)
     parser.add_argument("--cycles", type=int, default=1)
     parser.add_argument("--tokenizer", choices=["bytes", "cl100k_base"], default="bytes")

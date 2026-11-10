@@ -29,3 +29,12 @@ PYTHONPATH=src python3 -m trustctx.datagen --export-training
 ```
 
 The seed, split manifest, checksums, and small validation/audit records are versioned in [data/generated](data/generated/README.md). Task JSON files and training exports are generated locally and ignored by Git. Generation checks the pinned manifest before creating the corpus. The generator uses no model calls. See the [generator guide](src/trustctx/datagen/README.md) for options and limitations.
+
+Train the first learned evidence selector locally with
+`pip install -e '.[learning]'` and `PYTHONPATH=src python3 -m trustctx.learning`.
+Training verifies and deduplicates the training/validation exports, selects a
+checkpoint using validation evidence retention, and leaves test content untouched.
+See the [classifier guide](docs/CLASSIFIER_SETUP.md) for evaluation results,
+checkpoint usage, and limitations. No model-service calls are needed to train it.
+The optional `learned_cutoff` method uses the same checkpoint with a default
+0.5 score floor; compare it separately with the original `learned` method.
