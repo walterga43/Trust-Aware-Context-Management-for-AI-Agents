@@ -404,7 +404,7 @@ def write_dataset(pairs: list[Pair], output: Path, seed: int, overwrite: bool = 
         for relative, text in artifacts.items():
             target = stage / relative
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text, encoding="utf-8")
+            target.write_text(text, encoding="utf-8", newline="\n")  # hashes assume LF, even on Windows
         for relative in sorted(artifacts):
             if relative == "metadata/manifest.json":
                 continue
@@ -566,7 +566,7 @@ def export_training_data(output: Path, export_output: Path | None = None) -> dic
     with TemporaryDirectory(prefix=".trustctx-exports-", dir=destination.parent) as staging:
         stage = Path(staging)
         for split in SPLIT_NAMES:
-            (stage / f"{split}_sentences.jsonl").write_text(_jsonl(rows[split]), encoding="utf-8")
+            (stage / f"{split}_sentences.jsonl").write_text(_jsonl(rows[split]), encoding="utf-8", newline="\n")
         destination.mkdir(parents=True, exist_ok=True)
         for name in sorted(names):
             os.replace(stage / name, destination / name)
