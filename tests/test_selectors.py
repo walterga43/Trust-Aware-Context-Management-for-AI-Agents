@@ -1,5 +1,6 @@
 """Tests for Workstream B selectors. Run: python -m unittest discover -s tests -v"""
 
+import dataclasses
 import sys
 import unittest
 from pathlib import Path
@@ -110,6 +111,11 @@ class SelectorTests(unittest.TestCase):
     def test_prompted_none_keeps_nothing(self):
         for reply in ("NONE", " none\n", ""):
             self.assertEqual(PromptedSummarizer(lambda p, r=reply: r).select(TASK["goal"], SEGS, 100), [], repr(reply))
+
+    def test_prompted_parses_colon_ids_in_brackets(self):
+        segs = [dataclasses.replace(s, sid=f"task_01:9606293:{s.sid}") for s in SEGS]
+        kept = PromptedSummarizer(lambda p: "[task_01:9606293:e2_s1]").select(TASK["goal"], segs, 100)
+        self.assertEqual(sids(kept), ["task_01:9606293:e2_s1"])
 
     def test_prompted_rejects_unusable_reply(self):
         with self.assertRaises(ValueError):

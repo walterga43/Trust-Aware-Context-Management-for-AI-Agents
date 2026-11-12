@@ -145,7 +145,7 @@ class PromptedSummarizer:
             return []  # a batch can hold no relevant evidence; that is an answer, not an error
         by_sid = {s.sid: s for s in segments}
         # dict.fromkeys drops repeated IDs while keeping the model's ranking
-        ranked = [by_sid[w] for w in dict.fromkeys(re.findall(r"\w+", reply)) if w in by_sid]
+        ranked = [by_sid[w] for w in dict.fromkeys(re.findall(r"[^\s\[\],;]+", reply)) if w in by_sid]
         if not ranked:
             raise ValueError(f"LLM reply contains no known sentence IDs: {reply!r}")
         return _pack(ranked, segments, budget, getattr(self, "cost", None))
