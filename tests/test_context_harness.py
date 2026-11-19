@@ -189,6 +189,20 @@ class HarnessTests(unittest.TestCase):
             summary = json.loads((Path(tmp) / "summary.json").read_text())
             self.assertIn("infrastructure only", summary["agent"])
 
+    def test_cli_resumes_without_rerunning_saved_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            args = ["--tasks", str(self.directory), "--output", tmp, "--budgets", "2048", "--cycles", "1"]
+            self.assertEqual(main(args + ["--methods", "truncation"]), 0)
+            runs = Path(tmp) / "runs.jsonl"
+            first = runs.read_text().splitlines()
+            runs.write_text("".join(line + "\n" for line in first[:-1]))  # simulate a crash before the last run
+            self.assertEqual(main(args + ["--methods", "truncation", "bm25"]), 0)
+            rows = [json.loads(line) for line in runs.read_text().splitlines()]
+            keys = [(r["task_id"], r["method"]) for r in rows]
+            self.assertEqual(len(keys), len(set(keys)))
+            self.assertEqual(len(rows), 2 * len(first))
+            self.assertEqual(rows[:len(first) - 1], [json.loads(line) for line in first[:-1]])
+
     def test_cli_rejects_missing_model_provider(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(main(["--methods", "embedding", "--output", tmp]), 2)
