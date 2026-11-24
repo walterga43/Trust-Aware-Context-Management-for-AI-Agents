@@ -4,3 +4,6 @@ data/generated/validation/*.json linguist-generated=true
 data/generated/test/*.json linguist-generated=true
 data/generated/metadata/*.json linguist-generated=true
 data/generated/metadata/audit_sample.jsonl linguist-generated=true
+
+# Pinned checksums are byte-exact; keep LF on Windows checkouts (core.autocrlf=true).
+data/generated/** text eol=lf
