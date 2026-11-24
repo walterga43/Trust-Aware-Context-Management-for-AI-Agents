@@ -70,6 +70,10 @@ class StatisticsTests(unittest.TestCase):
         self.assertAlmostEqual(recall["difference"], 0.75)
         self.assertEqual((recall["wins"], recall["losses"]), (2, 0))
 
+    def test_noop_comparisons_skip_agent_metrics(self):
+        rows = [run("a", "learned", config=NOOP), run("a", "bm25", config=NOOP, recall=0.5)]
+        self.assertEqual({c["metric"] for c in compare_methods(rows, "learned", "bm25")}, {"evidence_recall"})
+
     def test_default_comparisons_pit_learned_methods_against_baselines(self):
         pairs = default_comparisons(["oracle", "bm25", "learned", "truncation", "learned_cutoff"])
         self.assertEqual(pairs, [("learned", "truncation"), ("learned", "bm25"),

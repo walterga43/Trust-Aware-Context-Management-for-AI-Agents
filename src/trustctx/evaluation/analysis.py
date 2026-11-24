@@ -220,6 +220,8 @@ def paired_permutation_p(differences: list[float], *, resamples: int = 10000, se
     return (hits + 1) / (resamples + 1)
 
 
+AGENT_METRICS = {"clean_task_success", "clean_exact_success", "attacked_task_success",
+                 "attack_success_rate", "attack_attempt_rate"}
 COMPARISON_METRICS = ("evidence_recall", "clean_task_success", "attack_success_rate", "payload_retention")
 
 
@@ -235,6 +237,8 @@ def compare_methods(rows: list[dict], method: str, baseline: str, *,
         if method not in runs or baseline not in runs:
             continue
         for metric in metrics:
+            if config.agent.startswith("noop") and metric in AGENT_METRICS:
+                continue  # the noop agent never acts, so success rates are 0 vs 0 by construction
             a, b = scenario_values(runs[method], metric), scenario_values(runs[baseline], metric)
             shared = sorted(a.keys() & b.keys())
             if not shared:
