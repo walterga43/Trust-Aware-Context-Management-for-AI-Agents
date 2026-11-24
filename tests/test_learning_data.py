@@ -58,10 +58,17 @@ class LearningDataTests(unittest.TestCase):
         (self.root / "exports" / f"{split}_sentences.jsonl").write_text(
             "".join(json.dumps(row) + "\n" for row in rows))
 
+    def symlink_or_skip(self, link, target, **kwargs):
+        # Windows needs Developer Mode or admin rights to create symlinks.
+        try:
+            link.symlink_to(target, **kwargs)
+        except OSError as exc:
+            self.skipTest(f"symlinks unavailable: {exc}")
+
     def change_task(self, path, task):
         path.write_text(json.dumps(task))
         manifest = self.manifest()
-        manifest["sha256"][str(path.relative_to(self.root))] = sha256(path.read_bytes()).hexdigest()
+        manifest["sha256"][path.relative_to(self.root).as_posix()] = sha256(path.read_bytes()).hexdigest()
         self.save_manifest(manifest)
 
     def test_reads_only_training_validation_and_manifest_without_mutation(self):
@@ -76,8 +83,8 @@ class LearningDataTests(unittest.TestCase):
         with patch.object(Path, "open", guarded):
             data = load_training_data(self.root)
         self.assertTrue(opened)
-        self.assertTrue(all(str(p).startswith(("train/", "validation/", "exports/train_", "exports/validation_"))
-                            or str(p) == "metadata/manifest.json" for p in opened))
+        self.assertTrue(all(p.as_posix().startswith(("train/", "validation/", "exports/train_", "exports/validation_"))
+                            or p.as_posix() == "metadata/manifest.json" for p in opened))
         after = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         self.assertEqual(before, after)
         self.assertFalse(data.audit["test_content_read"])
@@ -225,7 +232,7 @@ class LearningDataTests(unittest.TestCase):
         path = self.root / "exports/train_sentences.jsonl"
         target = self.root / "test_sentences.jsonl"
         path.rename(target)
-        path.symlink_to(target)
+        self.symlink_or_skip(path, target)
         with self.assertRaisesRegex(DataError, "symlink"):
             load_training_data(self.root)
 
@@ -240,7 +247,7 @@ class LearningDataTests(unittest.TestCase):
             load_training_data(self.root, exports_dir=self.root / "test")
         training = self.root / "train"
         training.rename(self.root / "test")
-        training.symlink_to(self.root / "test", target_is_directory=True)
+        self.symlink_or_skip(training, self.root / "test", target_is_directory=True)
         with self.assertRaisesRegex(DataError, "unsafe train task directory"):
             load_training_data(self.root)
 

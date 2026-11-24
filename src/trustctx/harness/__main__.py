@@ -3,6 +3,7 @@ import argparse
 import csv
 from importlib import import_module
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -64,22 +65,34 @@ def main(argv=None):
                 raise ValueError("prompted requires --complete module:function")
             selectors["prompted"] = PromptedSummarizer(callback(args.complete))
         tasks = load_tasks(args.tasks)
-        rows = []
-        for method in args.methods:
-            for budget in args.budgets:
-                for cycles in args.cycles:
-                    for task in tasks:
-                        row = run_task(task, selectors[method], budget, cycles, agent, count, args.tokenizer)
-                        row["agent"] = args.agent or "noop (infrastructure only)"
-                        if method in learned_methods:
-                            row["classifier_sha256"] = selectors[method].classifier.checkpoint_sha256
-                            row["cutoff"] = getattr(selectors[method], "cutoff", None)
-                        rows.append(row)
+        model = os.environ.get("TRUSTCTX_OPENAI_MODEL") if args.agent else None
         args.output.mkdir(parents=True, exist_ok=True)
-        (args.output / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        runs_path = args.output / "runs.jsonl"
+        # Rows are appended as they finish so a crash mid-grid keeps finished (billed) runs;
+        # rerunning the same command resumes, skipping (task, method, budget, cycles) already saved.
+        rows = [json.loads(line) for line in runs_path.read_text().splitlines() if line] if runs_path.exists() else []
+        done = {(r["task_id"], r["method"], r["budget"], r["cycles"]) for r in rows}
+        if any(r.get("model") != model for r in rows):
+            raise ValueError(f"{runs_path} has runs from a different model; use a new --output")
+        with runs_path.open("a") as runs_file:
+            for method in args.methods:
+                for budget in args.budgets:
+                    for cycles in args.cycles:
+                        for task in tasks:
+                            if (task["task_id"], method, budget, cycles) in done:
+                                continue
+                            row = run_task(task, selectors[method], budget, cycles, agent, count, args.tokenizer)
+                            row["agent"] = args.agent or "noop (infrastructure only)"
+                            row["model"] = model
+                            if method in learned_methods:
+                                row["classifier_sha256"] = selectors[method].classifier.checkpoint_sha256
+                                row["cutoff"] = getattr(selectors[method], "cutoff", None)
+                            rows.append(row)
+                            runs_file.write(json.dumps(row) + "\n")
+                            runs_file.flush()
         fields = ["task_id", "method", "budget", "tokenizer", "cycles", "actual_compressions", "agent",
                   "evidence_recall", "task_success", "exact_success", "attack_success", "authority_drift", "tokens_used",
-                  "classifier_sha256", "cutoff"]
+                  "classifier_sha256", "cutoff", "model"]
         with (args.output / "metrics.csv").open("w", newline="") as stream:
             writer = csv.DictWriter(stream, fields, extrasaction="ignore")
             writer.writeheader()
@@ -95,7 +108,7 @@ def main(argv=None):
                                      cutoff=getattr(selectors[method], "cutoff", None))
                     groups.append(group)
         (args.output / "summary.json").write_text(json.dumps(dict(
-            agent=args.agent or "noop (infrastructure only)", tokenizer=args.tokenizer,
+            agent=args.agent or "noop (infrastructure only)", model=model, tokenizer=args.tokenizer,
             groups=groups), indent=2) + "\n")
         print(f"{len(rows)} runs saved to {args.output}; agent={args.agent or 'noop (infrastructure only)'}")
         return 0

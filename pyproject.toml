@@ -12,6 +12,7 @@ requires-python = ">=3.10"
 bpe = ["tiktoken>=0.7"]
 openai = ["openai>=3.48,<4"]
 learning = ["scikit-learn>=1.9,<2"]
+embedding = ["sentence-transformers>=6,<7"]
 
 [project.scripts]
 trustctx-run = "trustctx.harness.__main__:main"
