@@ -38,3 +38,11 @@ See the [classifier guide](docs/CLASSIFIER_SETUP.md) for evaluation results,
 checkpoint usage, and limitations. No model-service calls are needed to train it.
 The optional `learned_cutoff` method uses the same checkpoint with a default
 0.5 score floor; compare it separately with the original `learned` method.
+
+Turn one or more harness output directories into report tables, paired method comparisons, sanity checks, and failure examples:
+
+```bash
+PYTHONPATH=src python3 -m trustctx.evaluation results/workstream_a --tasks data/handwritten
+```
+
+See the [evaluation guide](src/trustctx/evaluation/README.md).

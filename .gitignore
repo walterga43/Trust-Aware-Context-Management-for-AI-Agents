@@ -14,3 +14,4 @@ results/workstream_a/
 .env
 .env.local
 /results/classifier/
+/results/evaluation/
