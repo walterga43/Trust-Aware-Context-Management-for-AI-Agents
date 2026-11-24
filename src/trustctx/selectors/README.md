@@ -2,4 +2,6 @@
 
 The `Selector` interface and the Phase 1 baselines: truncation, BM25, embedding similarity, prompted LLM summarizer, oracle.
 
-The learned classifier (Phase 2) will also live here.
+`learned.py` adds the trained sentence-level evidence selector. Training,
+checkpoint loading, and validation are described in
+[the classifier guide](../../../docs/CLASSIFIER_SETUP.md).

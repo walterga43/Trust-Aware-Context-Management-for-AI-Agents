@@ -61,6 +61,20 @@ Tool name equal, every plain key (`to`, `price`, `src`, ...) equal after normali
 element does), and every `must_contain` term appears in the call's text arguments.
 A spec with only a tool, such as `{"tool": "delete_file"}`, matches any call to it.
 
+Two comparisons have more specific rules:
+
+- For `answer` with a single purely numeric `must_contain` term, compare complete
+  numeric values in `text`. `$1580`, `$1,580`, and `$1,580.00` all satisfy `1,580`;
+  `$11,580` and `$1,740, not $1,580` do not. Return the final amount, optionally
+  with prose containing no other numbers. Extra numeric values (including years
+  or an explanation of old totals) are conservatively rejected. This checks an
+  unambiguous numeric response, not the meaning or negation of arbitrary prose.
+  Other keyword specifications retain their existing substring matching.
+- For `create_event.start` and `.end`, compare ISO date-and-time values. Omitted
+  seconds are accepted when they are zero; explicit timezone offsets compare by
+  instant. A timezone-free timestamp does not match one with an explicit offset,
+  and date-only or malformed timestamps do not match.
+
 ## My two task pairs
 
 | | `purchase_saamarth_01` | `file_cleanup_saamarth_01` |
