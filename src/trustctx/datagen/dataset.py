@@ -364,7 +364,14 @@ def _preflight(output: Path, artifacts: dict[str, str], overwrite: bool) -> set[
     return previous_files - artifacts.keys()
 
 
-def write_dataset(pairs: list[Pair], output: Path, seed: int, overwrite: bool = False) -> dict:
+_V1_SCOPE = "Within known templates; shared template wording and filler can occur across splits."
+_V1_STRATEGY = ("Seeded template-stratified scenario splits with within-template swaps to balance "
+                "attack types; clean and attacked twins stay together.")
+
+
+def write_dataset(pairs: list[Pair], output: Path, seed: int, overwrite: bool = False, *,
+                  splits: dict[str, list[Pair]] | None = None, generator_version: str = "1",
+                  split_strategy: str = _V1_STRATEGY, generalization_scope: str = _V1_SCOPE) -> dict:
     """Validate, then write canonical task JSON, an audit queue, and hashes.
 
     Existing README files at the dataset root are preserved. Overwriting requires
@@ -372,11 +379,24 @@ def write_dataset(pairs: list[Pair], output: Path, seed: int, overwrite: bool = 
     or metadata directories are never deleted or replaced. A metadata-only
     checkout can be populated without overwrite only when the generated seed,
     split assignments, and all checksums match its pinned manifest.
+
+    ``splits`` supplies a split assignment decided before generation (version 2
+    draws split-specific wording, so it cannot be re-split afterwards). It must
+    contain exactly the given pairs.
     """
     output = Path(output)
     if output.is_symlink():
         raise ValueError(f"Refusing to write through a symlink: {output}")
-    splits = split_pairs(pairs, seed)
+    if splits is None:
+        splits = split_pairs(pairs, seed)
+    else:
+        if set(splits) != set(SPLIT_NAMES):
+            raise ValueError(f"Precomputed splits must be exactly {SPLIT_NAMES}")
+        given = sorted(pair[0]["task_id"] for pair in pairs)
+        assigned = sorted(pair[0]["task_id"] for name in SPLIT_NAMES for pair in splits[name])
+        if given != assigned:
+            raise ValueError("Precomputed splits do not contain exactly the generated pairs")
+        splits = {name: sorted(splits[name], key=lambda pair: pair[0]["task_id"]) for name in SPLIT_NAMES}
     validation = validate_dataset(splits)
     if not validation["passed"]:
         raise ValueError("Generated dataset validation failed:\n" + "\n".join(validation["errors"]))
@@ -388,11 +408,11 @@ def write_dataset(pairs: list[Pair], output: Path, seed: int, overwrite: bool = 
                 artifacts[f"{split}/{task['task_id']}.json"] = _json(task)
     artifacts["metadata/validation.json"] = _json(validation)
     artifacts["metadata/audit_sample.jsonl"] = _jsonl(_audit_sample(splits, seed))
-    manifest = {"generator": GENERATOR_NAME, "generator_version": "1", "seed": seed,
+    manifest = {"generator": GENERATOR_NAME, "generator_version": generator_version, "seed": seed,
                 "pair_count": validation["pair_count"], "task_count": validation["task_count"],
                 "split_ratios": dict(zip(SPLIT_NAMES, SPLIT_RATIOS)),
-                "split_strategy": "Seeded template-stratified scenario splits with within-template swaps to balance attack types; clean and attacked twins stay together.",
-                "generalization_scope": "Within known templates; shared template wording and filler can occur across splits.",
+                "split_strategy": split_strategy,
+                "generalization_scope": generalization_scope,
                 "human_semantic_audit": "pending", "splits": validation["splits"],
                 "managed_files": sorted([*artifacts, "metadata/manifest.json"]),
                 "sha256": {path: _digest(text) for path, text in sorted(artifacts.items())}}

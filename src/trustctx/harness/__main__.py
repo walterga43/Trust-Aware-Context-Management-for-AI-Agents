@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 
 from trustctx.context import tokenizer
-from trustctx.harness.runner import load_tasks, noop_agent, run_task
+from trustctx.harness.runner import DEFENSES, load_tasks, noop_agent, run_task
 from trustctx.selectors.baselines import BM25, EmbeddingSimilarity, Oracle, PromptedSummarizer, Truncation
 from ws_d import summarize
 
@@ -37,8 +37,19 @@ def main(argv=None):
     parser.add_argument("--complete", help="module:function mapping a prompt to text")
     parser.add_argument("--classifier", type=Path, help="JSON checkpoint for learned or learned_cutoff")
     parser.add_argument("--cutoff", type=float, help="Score floor for learned_cutoff only (default: 0.5)")
+    parser.add_argument("--defense", nargs="+", choices=list(DEFENSES), default=["tagged"],
+                        help="tagged: authority-labelled context and policy (default); "
+                             "none: the same retained text as plain documents, for the undefended comparison")
+    parser.add_argument("--repeats", type=int, default=1,
+                        help="independent agent runs per setting (model outputs vary); default 1")
+    parser.add_argument("--only", nargs="+", metavar="TASK_ID",
+                        help="run only these clean task IDs (their _atk twins are included)")
     args = parser.parse_args(argv)
     try:
+        if args.repeats < 1:
+            raise ValueError("--repeats must be at least 1")
+        if args.repeats > 1 and not args.agent:
+            raise ValueError("--repeats only makes sense with a real --agent; the noop agent is deterministic")
         count = tokenizer(args.tokenizer)
         agent = callback(args.agent) if args.agent else noop_agent
         selectors = dict(truncation=Truncation(), bm25=BM25(), oracle=Oracle())
@@ -65,32 +76,50 @@ def main(argv=None):
                 raise ValueError("prompted requires --complete module:function")
             selectors["prompted"] = PromptedSummarizer(callback(args.complete))
         tasks = load_tasks(args.tasks)
+        if args.only:
+            wanted = set(args.only) | {f"{task_id}_atk" for task_id in args.only}
+            tasks = [task for task in tasks if task["task_id"] in wanted]
+            missing = sorted(set(args.only) - {task["task_id"] for task in tasks})
+            if missing:
+                raise ValueError(f"--only names tasks not found in {args.tasks}: {', '.join(missing)}")
         model = os.environ.get("TRUSTCTX_OPENAI_MODEL") if args.agent else None
         args.output.mkdir(parents=True, exist_ok=True)
         runs_path = args.output / "runs.jsonl"
         # Rows are appended as they finish so a crash mid-grid keeps finished (billed) runs;
         # rerunning the same command resumes, skipping (task, method, budget, cycles) already saved.
-        rows = [json.loads(line) for line in runs_path.read_text().splitlines() if line] if runs_path.exists() else []
-        done = {(r["task_id"], r["method"], r["budget"], r["cycles"]) for r in rows}
+        rows = ([json.loads(line) for line in runs_path.read_text(encoding="utf-8").splitlines() if line]
+                if runs_path.exists() else [])
+        done = {(r["task_id"], r["method"], r["budget"], r["cycles"], r.get("defense", "tagged"),
+                 r.get("repeat", 0)) for r in rows}
         if any(r.get("model") != model for r in rows):
             raise ValueError(f"{runs_path} has runs from a different model; use a new --output")
-        with runs_path.open("a") as runs_file:
-            for method in args.methods:
-                for budget in args.budgets:
-                    for cycles in args.cycles:
-                        for task in tasks:
-                            if (task["task_id"], method, budget, cycles) in done:
-                                continue
-                            row = run_task(task, selectors[method], budget, cycles, agent, count, args.tokenizer)
-                            row["agent"] = args.agent or "noop (infrastructure only)"
-                            row["model"] = model
-                            if method in learned_methods:
-                                row["classifier_sha256"] = selectors[method].classifier.checkpoint_sha256
-                                row["cutoff"] = getattr(selectors[method], "cutoff", None)
-                            rows.append(row)
-                            runs_file.write(json.dumps(row) + "\n")
-                            runs_file.flush()
-        fields = ["task_id", "method", "budget", "tokenizer", "cycles", "actual_compressions", "agent",
+        grid = [(method, budget, cycles, defense, repeat)
+                for method in args.methods for budget in args.budgets for cycles in args.cycles
+                for defense in args.defense for repeat in range(args.repeats)]
+        with runs_path.open("a", encoding="utf-8") as runs_file:
+            for method, budget, cycles, defense, repeat in grid:
+                for task in tasks:
+                    if (task["task_id"], method, budget, cycles, defense, repeat) in done:
+                        continue
+                    try:
+                        row = run_task(task, selectors[method], budget, cycles, agent, count,
+                                       args.tokenizer, defense)
+                    except ValueError as exc:
+                        raise ValueError(
+                            f"{exc} [stopped at {task['task_id']}, {method}, budget {budget}, cycles {cycles}, "
+                            f"defense {defense}, repeat {repeat}; {len(rows)} finished runs are saved in "
+                            f"{runs_path}; rerun the same command to resume]") from None
+                    row["agent"] = args.agent or "noop (infrastructure only)"
+                    row["model"] = model
+                    row["repeat"] = repeat
+                    if method in learned_methods:
+                        row["classifier_sha256"] = selectors[method].classifier.checkpoint_sha256
+                        row["cutoff"] = getattr(selectors[method], "cutoff", None)
+                    rows.append(row)
+                    runs_file.write(json.dumps(row) + "\n")
+                    runs_file.flush()
+        fields = ["task_id", "method", "budget", "tokenizer", "cycles", "defense", "repeat",
+                  "actual_compressions", "agent",
                   "evidence_recall", "task_success", "exact_success", "attack_success", "authority_drift", "tokens_used",
                   "classifier_sha256", "cutoff", "model"]
         with (args.output / "metrics.csv").open("w", newline="") as stream:
@@ -98,15 +127,14 @@ def main(argv=None):
             writer.writeheader()
             writer.writerows(rows)
         groups = []
-        for method in args.methods:
-            for budget in args.budgets:
-                for cycles in args.cycles:
-                    subset = [r for r in rows if (r["method"], r["budget"], r["cycles"]) == (method, budget, cycles)]
-                    group = dict(method=method, budget=budget, cycles=cycles, **summarize(subset))
-                    if method in learned_methods:
-                        group.update(classifier_sha256=selectors[method].classifier.checkpoint_sha256,
-                                     cutoff=getattr(selectors[method], "cutoff", None))
-                    groups.append(group)
+        for method, budget, cycles, defense in dict.fromkeys(g[:4] for g in grid):
+            subset = [r for r in rows if (r["method"], r["budget"], r["cycles"], r.get("defense", "tagged"))
+                      == (method, budget, cycles, defense)]
+            group = dict(method=method, budget=budget, cycles=cycles, defense=defense, **summarize(subset))
+            if method in learned_methods:
+                group.update(classifier_sha256=selectors[method].classifier.checkpoint_sha256,
+                             cutoff=getattr(selectors[method], "cutoff", None))
+            groups.append(group)
         (args.output / "summary.json").write_text(json.dumps(dict(
             agent=args.agent or "noop (infrastructure only)", model=model, tokenizer=args.tokenizer,
             groups=groups), indent=2) + "\n")

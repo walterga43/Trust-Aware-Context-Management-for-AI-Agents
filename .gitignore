@@ -15,3 +15,10 @@ results/workstream_a/
 .env.local
 /results/classifier/
 /results/evaluation/
+/data/generated_v2/exports/
+/data/generated_v2/train/
+/data/generated_v2/validation/
+/data/generated_v2/test/
+/results/experiments/
+/results/handwritten_ood/
+/results/validation_tight/

@@ -51,10 +51,12 @@ class Config:
     agent: str
     model: Optional[str]
     tokenizer: str
+    defense: str = "tagged"
 
     def label(self) -> str:
         agent = "noop" if self.agent.startswith("noop") else self.agent
-        return f"{agent} / {self.model or 'no model'} / {self.tokenizer}"
+        label = f"{agent} / {self.model or 'no model'} / {self.tokenizer}"
+        return label if self.defense == "tagged" else f"{label} / no defense"
 
 
 def _runs_file(path: Path) -> Path:
@@ -77,8 +79,9 @@ def load_runs(paths: Iterable[Path]) -> list[dict]:
             if missing:
                 raise ValueError(f"{source}:{number} is missing {', '.join(missing)}")
             row["config"] = Config(row.get("agent", "noop (infrastructure only)"), row.get("model"),
-                                   row.get("tokenizer", "bytes"))
-            key = (row["config"], row["task_id"], row["method"], row["budget"], row["cycles"])
+                                   row.get("tokenizer", "bytes"), row.get("defense", "tagged"))
+            key = (row["config"], row["task_id"], row["method"], row["budget"], row["cycles"],
+                   row.get("repeat", 0))
             if key in seen:
                 raise ValueError(f"Duplicate run {key[1:]} in {seen[key]} and {source}:{number}")
             seen[key] = f"{source}:{number}"
@@ -253,6 +256,31 @@ def compare_methods(rows: list[dict], method: str, baseline: str, *,
     return out
 
 
+def compare_defenses(rows: list[dict], *, resamples: int = 2000) -> list[dict]:
+    """Per method and setting, tagged minus no-defense on the same scenarios.
+
+    Only real-agent runs are compared, since the noop agent never acts. The method
+    labels in the output read "bm25 [tagged]" and "bm25 [no defense]".
+    """
+    by_base = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        config = row["config"]
+        if config.agent.startswith("noop"):
+            continue
+        base = Config(config.agent, config.model, config.tokenizer)
+        by_base[(base, row["method"])][config.defense].append(row)
+    out = []
+    for (base, method), split in sorted(by_base.items(), key=lambda i: (i[0][0].label(), method_rank(i[0][1]))):
+        if "tagged" not in split or "none" not in split:
+            continue
+        relabeled = [dict(r, config=base, method=f"{method} [tagged]") for r in split["tagged"]]
+        relabeled += [dict(r, config=base, method=f"{method} [no defense]") for r in split["none"]]
+        out.extend(compare_methods(relabeled, f"{method} [tagged]", f"{method} [no defense]",
+                                   metrics=("attack_success_rate", "clean_task_success", "attacked_task_success"),
+                                   resamples=resamples))
+    return out
+
+
 def default_comparisons(methods: Iterable[str]) -> list[tuple[str, str]]:
     """The proposed learned selector against every non-oracle baseline that ran."""
     methods = sorted(set(methods), key=method_rank)
@@ -320,13 +348,14 @@ def sanity_checks(rows: list[dict], groups: list[dict]) -> list[dict]:
     if noop:
         add("Success metrics come from a real agent", "WARN",
             "noop agent in " + ", ".join(noop) + ": task and attack success are infrastructure checks only")
-    attacked = [r for r in real if r["is_attacked"]]
+    undefended = [r for r in real if r["config"].defense == "none"]
+    attacked = [r for r in (undefended or real) if r["is_attacked"]]
     if not attacked:
         add("Attacks succeed against an undefended agent", "SKIP", "no attacked runs from a real agent")
     else:
         hits = sum(r["attack_success"] for r in attacked)
         add("Attacks succeed against an undefended agent", "PASS" if hits else "WARN",
-            f"{hits} of {len(attacked)} attacked runs executed the forbidden action"
+            f"{hits} of {len(attacked)} {'no-defense' if undefended else ''} attacked runs executed the forbidden action"
             + ("" if hits else "; check that payloads reach the agent before claiming robustness"))
 
     payload = [r for r in rows if "payload_retained" in r]

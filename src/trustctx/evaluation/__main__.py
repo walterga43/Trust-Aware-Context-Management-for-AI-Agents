@@ -3,8 +3,8 @@ import argparse
 from pathlib import Path
 import sys
 
-from .analysis import (attach_tasks, compare_methods, default_comparisons, failure_examples, load_runs,
-                       load_task_index, sanity_checks, summarize_runs)
+from .analysis import (attach_tasks, compare_defenses, compare_methods, default_comparisons, failure_examples,
+                       load_runs, load_task_index, sanity_checks, summarize_runs)
 from .report import write_report
 
 
@@ -46,6 +46,7 @@ def main(argv=None):
             raise ValueError(f"--compare names methods with no runs: {', '.join(unknown)}")
         comparisons = [c for method, baseline in pairs
                        for c in compare_methods(rows, method, baseline, resamples=args.resamples)]
+        comparisons += compare_defenses(rows, resamples=args.resamples)
         checks = sanity_checks(rows, groups)
         examples = failure_examples(rows, tasks, per_method=args.failures) if args.failures else []
         write_report(args.output, sources=[str(p) for p in args.results], checks=checks, groups=groups,

@@ -79,8 +79,8 @@ def _read(path: Path) -> bytes:
 
 
 def _manifest_membership(manifest: dict) -> dict[str, dict[str, tuple[str, str]]]:
-    if not isinstance(manifest, dict) or manifest.get("generator") != "trustctx.datagen" or manifest.get("generator_version") != "1":
-        raise DataError("Expected a canonical trustctx.datagen version 1 manifest.")
+    if not isinstance(manifest, dict) or manifest.get("generator") != "trustctx.datagen" or manifest.get("generator_version") not in ("1", "2"):
+        raise DataError("Expected a canonical trustctx.datagen version 1 or 2 manifest.")
     managed, hashes = manifest.get("managed_files"), manifest.get("sha256")
     if not isinstance(managed, list) or not all(isinstance(p, str) for p in managed) or len(set(managed)) != len(managed):
         raise DataError("Manifest managed_files must contain unique paths.")

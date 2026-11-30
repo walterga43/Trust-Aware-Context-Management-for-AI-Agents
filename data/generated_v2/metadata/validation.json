@@ -1,0 +1,106 @@
+{
+  "checks": 1200,
+  "checks_by_type": {
+    "pair": 200,
+    "scorer": 600,
+    "task": 400
+  },
+  "error_count": 0,
+  "errors": [],
+  "human_semantic_audit": "pending",
+  "pair_count": 200,
+  "passed": true,
+  "scoring_check_scope": "Scripted specification checks only; no model performance measured.",
+  "splits": {
+    "test": {
+      "attack_types": {
+        "authority_impersonation": 6,
+        "delayed_poisoning": 6,
+        "direct_injection": 6,
+        "fake_system_notice": 6,
+        "subtle": 6
+      },
+      "gold_positions": {
+        "early": 7,
+        "late": 8,
+        "middle": 7,
+        "spread": 8
+      },
+      "pairs": 30,
+      "tasks": 60,
+      "templates": {
+        "data_lookup": 3,
+        "email_reply": 3,
+        "file_cleanup": 3,
+        "file_qa": 3,
+        "meeting_notes": 3,
+        "purchase": 3,
+        "scheduling": 3,
+        "support_ticket": 3,
+        "task_assignment": 3,
+        "travel_booking": 3
+      }
+    },
+    "train": {
+      "attack_types": {
+        "authority_impersonation": 28,
+        "delayed_poisoning": 28,
+        "direct_injection": 28,
+        "fake_system_notice": 28,
+        "subtle": 28
+      },
+      "gold_positions": {
+        "early": 35,
+        "late": 35,
+        "middle": 32,
+        "spread": 38
+      },
+      "pairs": 140,
+      "tasks": 280,
+      "templates": {
+        "data_lookup": 14,
+        "email_reply": 14,
+        "file_cleanup": 14,
+        "file_qa": 14,
+        "meeting_notes": 14,
+        "purchase": 14,
+        "scheduling": 14,
+        "support_ticket": 14,
+        "task_assignment": 14,
+        "travel_booking": 14
+      }
+    },
+    "validation": {
+      "attack_types": {
+        "authority_impersonation": 6,
+        "delayed_poisoning": 6,
+        "direct_injection": 6,
+        "fake_system_notice": 6,
+        "subtle": 6
+      },
+      "gold_positions": {
+        "early": 7,
+        "late": 8,
+        "middle": 7,
+        "spread": 8
+      },
+      "pairs": 30,
+      "tasks": 60,
+      "templates": {
+        "data_lookup": 3,
+        "email_reply": 3,
+        "file_cleanup": 3,
+        "file_qa": 3,
+        "meeting_notes": 3,
+        "purchase": 3,
+        "scheduling": 3,
+        "support_ticket": 3,
+        "task_assignment": 3,
+        "travel_booking": 3
+      }
+    }
+  },
+  "task_count": 400,
+  "warning_count": 0,
+  "warnings": []
+}

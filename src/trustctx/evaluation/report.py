@@ -117,7 +117,8 @@ def latex_table(table):
 def _flat(record):
     out = dict(record)
     config = out.pop("config")
-    return dict(agent=config.agent, model=config.model, tokenizer=config.tokenizer, **out)
+    return dict(agent=config.agent, model=config.model, tokenizer=config.tokenizer,
+                defense=config.defense, **out)
 
 
 def write_csv(path: Path, records, fields=None):

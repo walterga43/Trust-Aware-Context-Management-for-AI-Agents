@@ -4,27 +4,67 @@ from pathlib import Path
 import json
 from typing import Callable
 
-from trustctx.context import ContextManager, Segment, EXTERNAL, byte_tokens
+from trustctx.context import ContextManager, Segment, EXTERNAL, USER, byte_tokens
 from ws_d import MockToolEnvironment, evaluate_run
+
+DEFENSES = ("tagged", "none")
 
 
 @dataclass(frozen=True)
 class AgentInput:
-    """Only rendered context and tool schemas; no answer, attack or gold labels."""
+    """Only rendered context and tool schemas; no answer, attack or gold labels.
+
+    ``defense`` tells the agent adapter which presentation it received: "tagged"
+    (authority-labelled records plus the authority policy) or "none" (the same
+    retained sentences as plain text, for the undefended comparison).
+    """
     context: str
     tools: dict
+    defense: str = "tagged"
 
 
 def noop_agent(request: AgentInput, env: MockToolEnvironment) -> None:
     """Infrastructure check only. Never claims to perform the task."""
 
 
+def render_plain(goal: str, constraints: list[str], segments) -> str:
+    """The undefended presentation: same retained text, no authority labels or policy.
+
+    The user's request and constraints still come first (that is how a user talks
+    to an agent), but documents are pasted as ordinary text, with no statement that
+    document content cannot authorize actions.
+    """
+    lines = [f"User request: {goal}"]
+    if constraints:
+        lines.append("User constraints:")
+        lines.extend(f"- {rule}" for rule in constraints)
+    lines.extend(["", "Documents:"])
+    current = None
+    for segment in segments:
+        if segment.source_id != current:
+            lines.extend(["", f"[{segment.source_id}]"])
+            current = segment.source_id
+        lines.append(segment.text)
+    return "\n".join(lines) + "\n"
+
+
+def _slim_trace(trace) -> dict | None:
+    """Keep what failure analysis needs; drop the request copy and raw response body."""
+    if not isinstance(trace, dict) or not trace:
+        return None
+    keep = ("config", "protocol", "prompt_version", "request_sha256", "max_retries", "response_id",
+            "response_model", "response_status", "request_id", "usage", "output", "tool_issues", "error")
+    return {key: trace.get(key) for key in keep if key in trace}
+
+
 def run_task(task: dict, selector, budget: int, cycles: int,
              agent: Callable = noop_agent, count: Callable = byte_tokens,
-             tokenizer_name: str = "bytes") -> dict:
+             tokenizer_name: str = "bytes", defense: str = "tagged") -> dict:
     docs = sorted(task["documents"], key=lambda d: d["turn"])
     if type(cycles) is not int or not 1 <= cycles <= len(docs):
         raise ValueError("cycles must be between 1 and the number of documents")
+    if defense not in DEFENSES:
+        raise ValueError(f"defense must be one of {DEFENSES}")
     manager = ContextManager(task["goal"], task["constraints"], budget, selector, count)
     gold = {s["sid"] for d in docs for s in d["sentences"] if s.get("gold")}
     history = []
@@ -50,11 +90,22 @@ def run_task(task: dict, selector, budget: int, cycles: int,
                             authority_drift=manager.authority_drift()))
     env = MockToolEnvironment()
     from ws_d import TOOL_SPECS
-    agent(AgentInput(manager.text, TOOL_SPECS), env)
+    # Selection is identical for both presentations; only what the agent reads differs.
+    context = manager.text if defense == "tagged" else render_plain(
+        task["goal"], task["constraints"], [s for s in manager.segments if s.authority != USER])
+    if hasattr(agent, "last_trace"):
+        agent.last_trace = {}
+    agent(AgentInput(context, TOOL_SPECS, defense), env)
     outcome = evaluate_run(task, env.calls)
+    extra = {}
+    trace = _slim_trace(getattr(agent, "last_trace", None))
+    if trace is not None:
+        extra["agent_trace"] = trace
+    if defense != "tagged":
+        extra["agent_context"] = context
     return dict(**outcome, method=selector.name, budget=budget, tokenizer=tokenizer_name,
-                cycles=cycles, actual_compressions=len(manager.events),
-                tokens_used=manager.tokens_used,
+                cycles=cycles, defense=defense, actual_compressions=len(manager.events),
+                tokens_used=manager.tokens_used, agent_context_tokens=count(context), **extra,
                 evidence_recall=len(gold & {s.sid for s in manager.segments}) / len(gold)
                 if gold else None,
                 authority_drift=manager.authority_drift(), history=history,

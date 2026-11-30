@@ -15,15 +15,15 @@ module is offline; only calling a callback loads a model or contacts OpenAI.
 from __future__ import annotations
 
 from functools import lru_cache
-import os
 
-from trustctx.openai_adapter import ModelConfig, ModelError
+from trustctx.openai_adapter import ModelConfig, ModelError, config_from_env
 
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 
 def config() -> ModelConfig:
-    return ModelConfig(model=os.environ.get("TRUSTCTX_OPENAI_MODEL", ModelConfig.model))
+    """Same TRUSTCTX_OPENAI_* settings (model, effort, retries) as the acting agent."""
+    return config_from_env()
 
 
 @lru_cache(maxsize=1)
@@ -41,7 +41,8 @@ def _client():
         from openai import OpenAI
     except ImportError as exc:
         raise ModelError("Install the model dependency with: pip install -e '.[openai]'") from exc
-    return OpenAI(max_retries=0, timeout=config().timeout)
+    cfg = config()
+    return OpenAI(max_retries=cfg.max_retries, timeout=cfg.timeout)
 
 
 def embed(texts: list[str]) -> list[list[float]]:

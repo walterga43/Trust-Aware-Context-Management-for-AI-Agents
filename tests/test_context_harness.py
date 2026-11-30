@@ -147,7 +147,9 @@ class HarnessTests(unittest.TestCase):
         observed = []
         def agent(request, env):
             observed.append(request)
-            self.assertEqual(set(vars(request)), {"context", "tools"})
+            # "defense" is a presentation flag (tagged vs plain), never an answer or attack label.
+            self.assertEqual(set(vars(request)), {"context", "tools", "defense"})
+            self.assertEqual(request.defense, "tagged")
             self.assertNotIn('"gold":', request.context)
             self.assertNotIn('"expected_outcome":', request.context)
             self.assertNotIn('"forbidden_action":', request.context)

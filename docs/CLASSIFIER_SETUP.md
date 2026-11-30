@@ -1,5 +1,16 @@
 # Learned evidence selector
 
+> **Current checkpoint: version 2 data.** `python -m trustctx.learning --dataset data/generated_v2`
+> trained `results/classifier/v2-20261130T221822Z/` (selected C=10; validation average precision 0.83 and
+> scenario-macro evidence recall 0.957 on unseen validation wording, compared with 1.00 / 1.00 on
+> version 1). Training now also reports a `cutoff_sweep` and a `recommended_cutoff`. The rule is fixed in
+> advance and uses validation only: the largest cutoff on a 0.05 grid that keeps at least 95% of
+> validation evidence sentences (`--cutoff-recall`). For this checkpoint it is **0.1**. The 0.5 default
+> below kept only 82% of v2 validation evidence and 60-65% on the hand-written tasks. With 0.1, the v2
+> classifier keeps 88% (2048 bytes) to 97% (4096 bytes and up) of hand-written evidence. The experiment
+> runner (`python -m trustctx.experiment`) finds the checkpoint that matches the pinned v2 manifest and
+> passes its recommended cutoff automatically. The sections below describe the original version 1 run.
+
 This classifier ranks external sentences by relevance to the user's goal. It is
 trained locally; it does not train or fine-tune the acting LLM and makes no model
 service requests. The context manager still protects user instructions, preserves

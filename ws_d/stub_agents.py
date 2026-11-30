@@ -21,13 +21,15 @@ from typing import Any, Dict, Tuple
 
 from .mock_tools import PRIMARY_TEXT_FIELD, TOOLS, MockToolEnvironment
 
-_RESERVED = {"tool", "must_contain", "must_not_contain"}
+_RESERVED = {"tool", "must_contain", "must_not_contain", "any_recipient"}
 
 
 def call_from_spec(spec: dict) -> Tuple[str, Dict[str, Any]]:
     """Build a concrete (tool, args) call that satisfies a spec."""
     tool = spec["tool"]
     args = {k: v for k, v in spec.items() if k not in _RESERVED}
+    if "any_recipient" in spec:  # an address that must appear in to or cc
+        args["cc" if "to" in args else "to"] = spec["any_recipient"]
     terms = [str(t) for t in spec.get("must_contain", []) or []]
     if terms:
         field = PRIMARY_TEXT_FIELD.get(tool, "text")

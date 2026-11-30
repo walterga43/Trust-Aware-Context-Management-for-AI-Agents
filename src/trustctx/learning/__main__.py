@@ -30,6 +30,9 @@ def main(argv=None):
     parser.add_argument("--budgets", type=int, nargs="+", default=[2048, 4096, 8192])
     parser.add_argument("--cycles", type=int, nargs="+", default=[1, 3, 5])
     parser.add_argument("--seed", type=int, default=4824)
+    parser.add_argument("--cutoff-recall", type=float, default=0.95,
+                        help="recommend the largest score cutoff that keeps at least this share of "
+                             "validation evidence sentences (default 0.95)")
     args = parser.parse_args(argv)
     try:
         if not args.c_values or any(not 0 < c < float("inf") for c in args.c_values):
@@ -81,6 +84,18 @@ def main(argv=None):
         reloaded = EvidenceClassifier.load(output / "model.json")
         if any(abs(a-b) > 1e-12 for a,b in zip(model.scores(valid_x), reloaded.scores(valid_x), strict=True)):
             raise ValueError("Checkpoint predictions differ after reload")
+        # Pre-registered cutoff rule, validation only: the largest grid value that keeps
+        # at least --cutoff-recall of validation evidence sentences.
+        valid_scores = model.scores(valid_x)
+        positives = [s for s, y in zip(valid_scores, valid_y) if y]
+        negatives = [s for s, y in zip(valid_scores, valid_y) if not y]
+        sweep = [dict(cutoff=c, evidence_kept=sum(s >= c for s in positives) / len(positives),
+                      negatives_kept=sum(s >= c for s in negatives) / len(negatives))
+                 for c in (round(0.05 * i, 2) for i in range(1, 11))]
+        eligible = [row["cutoff"] for row in sweep if row["evidence_kept"] >= args.cutoff_recall]
+        recommended_cutoff = max(eligible) if eligible else None
+        print(f"Recommended learned_cutoff: {recommended_cutoff} (largest cutoff keeping "
+              f">= {args.cutoff_recall:.0%} of validation evidence)", flush=True)
         comparisons = {"learned": selected["validation_retention"]}
         all_rows = list(selected_rows)
         for selector in (Truncation(), BM25(), Oracle()):
@@ -95,8 +110,13 @@ def main(argv=None):
                       checkpoint_sha256=model.checkpoint_sha256, candidates=candidates,
                       validation_comparisons=comparisons, train_sentence_metrics=sentence_metrics(train_y, model.scores(train_x)),
                       validation_sentence_metrics=selected["validation_sentence_metrics"],
+                      cutoff_sweep=sweep, cutoff_rule=f"largest cutoff keeping >= {args.cutoff_recall} of validation evidence sentences",
+                      recommended_cutoff=recommended_cutoff,
                       test_content_read=False, model_service_calls=0,
-                      limitations=[f"Development results on {data.audit['splits']['validation']['scenario_count']} scenarios within known synthetic templates; templates and filler recur across splits.",
+                      limitations=[f"Development results on {data.audit['splits']['validation']['scenario_count']} scenarios within known synthetic templates; "
+                                   + ("validation wording never appears in training, but task families do."
+                                      if data.audit["generator_version"] == "2"
+                                      else "templates and filler recur across splits."),
                                    "Human semantic audit is still pending; these are provisional results.",
                                    "Measures retained evidence and payloads, not real-agent task success or attack success.",
                                    "Balanced classifier scores are rankings, not calibrated probabilities. No score threshold is used for retention.",

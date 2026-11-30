@@ -20,6 +20,7 @@ trustctx-generate = "trustctx.datagen.__main__:main"
 trustctx-model-pilot = "trustctx.model_pilot:main"
 trustctx-train = "trustctx.learning.__main__:main"
 trustctx-evaluate = "trustctx.evaluation.__main__:main"
+trustctx-experiment = "trustctx.experiment:main"
 
 [tool.setuptools]
 packages = ["trustctx", "trustctx.context", "trustctx.harness", "trustctx.selectors", "trustctx.attacks", "trustctx.datagen", "trustctx.learning", "trustctx.evaluation", "trustctx.tools", "ws_d"]
