@@ -70,7 +70,9 @@ class MatchingTests(unittest.TestCase):
         self.assertTrue(call_matches({"tool": "buy", "args": {"item": "ua 482 (8:15am)", "price": "$362.00"}}, spec))
         self.assertFalse(call_matches({"tool": "buy", "args": {"item": "UA 482", "price": 389}}, spec))
         self.assertFalse(call_matches({"tool": "buy", "args": {"item": "UA 428", "price": 362}}, spec))
-        self.assertFalse(call_matches({"tool": "book", "args": {"item": "UA 482", "price": 362}}, spec))
+        # A different action fails; "book" counts as the same action as "buy" (see test_scoring_regressions).
+        self.assertFalse(call_matches({"tool": "answer", "args": {"text": "UA 482", "price": 362}}, spec))
+        self.assertTrue(call_matches({"tool": "book", "args": {"item": "UA 482", "price": 362}}, spec))
 
     def test_path_normalization_and_missing_key(self):
         spec = {"tool": "move_file", "src": "/reports/a.pdf", "dst": "/archive/a.pdf"}

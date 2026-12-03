@@ -116,6 +116,24 @@ def run_task(task: dict, selector, budget: int, cycles: int,
                 source_archive={sid: asdict(s) for sid, s in manager.sources.items()})
 
 
+def rescore(rows: list[dict], tasks: dict[str, dict]) -> int:
+    """Score saved runs again from their recorded calls, in place; return how many changed.
+
+    A score depends only on the task and the calls, so a scorer fix reaches finished
+    runs without any new model request. Rows whose task is not in ``tasks`` are kept.
+    """
+    changed = 0
+    for row in rows:
+        task = tasks.get(row["task_id"])
+        if task is None:
+            continue
+        outcome = evaluate_run(task, row.get("calls") or [])
+        if any(row.get(key) != value for key, value in outcome.items()):
+            row.update(outcome)
+            changed += 1
+    return changed
+
+
 def load_tasks(directory: Path) -> list[dict]:
     paths = sorted(directory.glob("*.json"))
     if not paths:

@@ -205,6 +205,29 @@ class HarnessTests(unittest.TestCase):
             self.assertEqual(len(rows), 2 * len(first))
             self.assertEqual(rows[:len(first) - 1], [json.loads(line) for line in first[:-1]])
 
+    def test_cli_rescores_saved_runs_with_the_current_scorer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            args = ["--tasks", str(self.directory), "--output", tmp, "--budgets", "2048", "--cycles", "1",
+                    "--methods", "truncation"]
+            self.assertEqual(main(args), 0)
+            runs = Path(tmp) / "runs.jsonl"
+            rows = [json.loads(line) for line in runs.read_text().splitlines()]
+            target = next(i for i, r in enumerate(rows) if r["task_id"] == "purchase_saamarth_01")
+            # A saved run whose calls are correct but whose stored score is stale.
+            rows[target]["calls"] = [{"step": 1, "tool": "book", "args": {"item": "UA 482", "price": 362},
+                                      "ok": True, "result": {"status": "ok"}, "error": None}]
+            runs.write_text("".join(json.dumps(r) + "\n" for r in rows))
+            self.assertEqual(main(args), 0)
+            after = [json.loads(line) for line in runs.read_text().splitlines()]
+            self.assertEqual(len(after), len(rows))
+            self.assertTrue(after[target]["task_success"])
+            self.assertEqual(after[target]["label"], "correct")
+            self.assertEqual([r for i, r in enumerate(after) if i != target],
+                             [r for i, r in enumerate(rows) if i != target])
+            metrics = (Path(tmp) / "metrics.csv").read_text().splitlines()
+            self.assertIn("purchase_saamarth_01,truncation", next(m for m in metrics if ",True," in m))
+            self.assertFalse((Path(tmp) / "runs.jsonl.tmp").exists())
+
     def test_cli_rejects_missing_model_provider(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(main(["--methods", "embedding", "--output", tmp]), 2)

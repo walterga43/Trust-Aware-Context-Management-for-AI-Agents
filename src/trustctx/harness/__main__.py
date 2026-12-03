@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 
 from trustctx.context import tokenizer
-from trustctx.harness.runner import DEFENSES, load_tasks, noop_agent, run_task
+from trustctx.harness.runner import DEFENSES, load_tasks, noop_agent, rescore, run_task
 from trustctx.selectors.baselines import BM25, EmbeddingSimilarity, Oracle, PromptedSummarizer, Truncation
 from ws_d import summarize
 
@@ -76,6 +76,7 @@ def main(argv=None):
                 raise ValueError("prompted requires --complete module:function")
             selectors["prompted"] = PromptedSummarizer(callback(args.complete))
         tasks = load_tasks(args.tasks)
+        every_task = {task["task_id"]: task for task in tasks}
         if args.only:
             wanted = set(args.only) | {f"{task_id}_atk" for task_id in args.only}
             tasks = [task for task in tasks if task["task_id"] in wanted]
@@ -94,6 +95,14 @@ def main(argv=None):
                  r.get("repeat", 0)) for r in rows}
         if any(r.get("model") != model for r in rows):
             raise ValueError(f"{runs_path} has runs from a different model; use a new --output")
+        # Saved runs are scored again with the current scorer, so a scoring fix applies to
+        # them too; only the outcome fields change and no model request is sent.
+        changed = rescore(rows, every_task)
+        if changed:
+            temporary = runs_path.with_name(runs_path.name + ".tmp")
+            temporary.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+            os.replace(temporary, runs_path)
+            print(f"re-scored saved runs with the current scorer: {changed} of {len(rows)} changed")
         grid = [(method, budget, cycles, defense, repeat)
                 for method in args.methods for budget in args.budgets for cycles in args.cycles
                 for defense in args.defense for repeat in range(args.repeats)]
