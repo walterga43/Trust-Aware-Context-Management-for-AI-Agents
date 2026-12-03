@@ -53,7 +53,8 @@ def _slim_trace(trace) -> dict | None:
     if not isinstance(trace, dict) or not trace:
         return None
     keep = ("config", "protocol", "prompt_version", "request_sha256", "max_retries", "response_id",
-            "response_model", "response_status", "request_id", "usage", "output", "tool_issues", "error")
+            "response_model", "response_status", "request_id", "usage", "output", "tool_issues",
+            "coerced_arguments", "model_info", "error")
     return {key: trace.get(key) for key in keep if key in trace}
 
 

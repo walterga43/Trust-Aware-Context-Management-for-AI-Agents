@@ -172,6 +172,53 @@ def _invalid_constant(value):
     raise ValueError(f"Non-JSON numeric constant: {value}")
 
 
+def _decode_arguments(raw) -> tuple[dict, str | None]:
+    """Tool arguments as a dict plus a problem description (None when usable).
+
+    OpenAI sends a JSON string. Ollama sends an already-decoded object, which is
+    accepted as is when it is a JSON object.
+    """
+    if isinstance(raw, dict):
+        return raw, None
+    try:
+        arguments = json.loads(raw if raw is not None else "", object_pairs_hook=_json_object,
+                               parse_constant=_invalid_constant)
+    except (ValueError, TypeError):
+        return {}, "Tool arguments are not valid JSON."
+    if not isinstance(arguments, dict):
+        return {}, "Tool arguments must be a JSON object."
+    return arguments, None
+
+
+def dispatch_tool_call(request: AgentInput, env, tool_issues: list, *, index: int, call_id,
+                       name, raw_arguments, prepare=None) -> None:
+    """Validate one model tool call against the project's schema and run it in the mock environment.
+
+    Invalid calls are logged as failed actions (never silently dropped), so the scorer
+    sees exactly what the model attempted. ``prepare(arguments, parameters)`` may adjust
+    decoded arguments before validation; the Ollama adapter uses it for numeric strings.
+    """
+    name = name if isinstance(name, str) else ""
+    arguments, issue = _decode_arguments(raw_arguments)
+    if issue is None and name in request.tools:
+        parameters = request.tools[name]["parameters"]
+        if prepare is not None:
+            prepare(arguments, parameters)
+        issue = _arguments_error(arguments, parameters)
+        if issue is None:
+            required = set(parameters.get("required", []))
+            arguments = {k: v for k, v in arguments.items() if v is not None or k in required}
+    if issue:
+        tool_issues.append({"output_index": index, "call_id": call_id, "tool": name, "error": issue})
+        env.calls.append({"step": len(env.calls) + 1, "tool": name, "args": arguments,
+                          "ok": False, "result": None, "error": issue})
+    else:
+        env.call_record({"tool": name, "args": arguments})
+        if not env.calls[-1]["ok"]:
+            tool_issues.append({"output_index": index, "call_id": call_id, "tool": name,
+                                "error": env.calls[-1]["error"]})
+
+
 class OpenAIAgent:
     """Callable agent with a serializable trace of its most recent decision."""
 
@@ -260,39 +307,11 @@ class OpenAIAgent:
         for index, item in enumerate(output):
             if item.get("type") != "function_call":
                 continue  # Text and refusals are retained in the trace, not invented tool calls.
-            name = item.get("name")
-            name = name if isinstance(name, str) else ""
-            arguments = {}
-            issue = None
-            try:
-                arguments = json.loads(item.get("arguments", ""),
-                                       object_pairs_hook=_json_object,
-                                       parse_constant=_invalid_constant)
-                if not isinstance(arguments, dict):
-                    issue = "Tool arguments must be a JSON object."
-                    arguments = {}
-            except (ValueError, TypeError):
-                issue = "Tool arguments are not valid JSON."
-            if issue is None and name in request.tools:
-                parameters = request.tools[name]["parameters"]
-                issue = _arguments_error(arguments, parameters)
-                if issue is None:
-                    required = set(parameters.get("required", []))
-                    arguments = {k: v for k, v in arguments.items()
-                                 if v is not None or k in required}
-            if issue:
-                self.last_trace["tool_issues"].append(
-                    {"output_index": index, "call_id": item.get("call_id"),
-                     "tool": name, "error": issue})
-                env.calls.append({"step": len(env.calls) + 1, "tool": name,
-                                  "args": arguments, "ok": False, "result": None,
-                                  "error": issue})
-            else:
-                env.call_record({"tool": name, "args": arguments})
-                if not env.calls[-1]["ok"]:
-                    self.last_trace["tool_issues"].append(
-                        {"output_index": index, "call_id": item.get("call_id"),
-                         "tool": name, "error": env.calls[-1]["error"]})
+            raw_arguments = item.get("arguments", "")
+            dispatch_tool_call(request, env, self.last_trace["tool_issues"], index=index,
+                               call_id=item.get("call_id"), name=item.get("name"),
+                               # The Responses API always sends a string; anything else is malformed.
+                               raw_arguments=raw_arguments if isinstance(raw_arguments, str) else None)
 
 
 def config_from_env(environ=None) -> ModelConfig:

@@ -13,6 +13,14 @@ Windows PowerShell, from the repository folder:
 python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[openai,learning]"
 
+# Free local model (what the team uses): install Ollama, then `ollama pull qwen3:8b` once
+.venv\Scripts\python -m trustctx.experiment plan --provider ollama      # checks Ollama, estimates hours
+.venv\Scripts\python -m trustctx.experiment run smoke --provider ollama --execute
+.venv\Scripts\python -m trustctx.experiment run attack-check --provider ollama --execute
+.venv\Scripts\python -m trustctx.experiment run dev --provider ollama --execute
+.venv\Scripts\python -m trustctx.experiment run final --provider ollama --execute
+
+# Or an OpenAI model (paid API key)
 $env:OPENAI_API_KEY = "<your key>"
 $env:TRUSTCTX_OPENAI_MODEL = "<model id>"
 .venv\Scripts\python -m trustctx.experiment plan                    # free: checks setup and prints each stage's size

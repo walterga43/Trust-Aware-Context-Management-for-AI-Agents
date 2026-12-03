@@ -7,6 +7,10 @@
     python -m trustctx.experiment run final --execute     # held-out test split: run once, at the end
     python -m trustctx.experiment status
 
+Add ``--provider ollama`` to use a free local model through Ollama instead of the
+OpenAI API (``ollama pull <model>`` first; settings in TRUSTCTX_OLLAMA_*). While a
+stage runs, Windows is kept from sleeping; closing the lid can still sleep it.
+
 Without ``--execute`` nothing is sent to the provider. Missing local prerequisites
 (the version 2 dataset, its sentence exports, and the version 2 classifier) are
 created automatically; that needs no API key and makes no model requests.
@@ -15,8 +19,8 @@ Every stage writes harness runs and an evaluation report under
 ``results/experiments/<model>/<stage>/<task set>/``. Runs are saved one at a time,
 so an interrupted stage resumes where it stopped when the same command is rerun.
 
-Model settings come from TRUSTCTX_OPENAI_* environment variables (see
-``trustctx.openai_adapter.config_from_env``); ``--model`` sets the model for one run.
+Model settings come from TRUSTCTX_OPENAI_* or TRUSTCTX_OLLAMA_* environment variables
+(see ``config_from_env`` in each adapter); ``--model`` sets the model for one run.
 """
 from __future__ import annotations
 
@@ -29,6 +33,7 @@ import json
 import os
 from pathlib import Path
 import re
+from statistics import median
 
 ROOT = Path(__file__).resolve().parents[2]
 V2 = ROOT / "data/generated_v2"
@@ -52,6 +57,13 @@ class Stage:
     only: tuple[str, ...] = ()
     held_out: bool = False
 
+
+PROVIDERS = {
+    "openai": {"agent": "trustctx.openai_adapter:act", "complete": "trustctx.selector_callbacks:complete",
+               "model_env": "TRUSTCTX_OPENAI_MODEL"},
+    "ollama": {"agent": "trustctx.ollama_adapter:act", "complete": "trustctx.ollama_adapter:complete",
+               "model_env": "TRUSTCTX_OLLAMA_MODEL"},
+}
 
 MAIN_METHODS = ("truncation", "bm25", "learned", "learned_cutoff", "oracle")
 
@@ -153,13 +165,48 @@ def recommended_cutoff(classifier_dir: Path) -> float | None:
 # Planning
 # ---------------------------------------------------------------------------
 
+def provider() -> str:
+    name = os.environ.get("TRUSTCTX_PROVIDER", "openai")
+    if name not in PROVIDERS:
+        raise SystemExit(f"TRUSTCTX_PROVIDER must be one of {', '.join(PROVIDERS)}, not {name!r}")
+    return name
+
+
 def model_name() -> str:
+    """The model label stored with runs; Ollama models are prefixed with ``ollama/``."""
+    if provider() == "ollama":
+        from trustctx.ollama_adapter import DEFAULT_MODEL
+        return "ollama/" + os.environ.get("TRUSTCTX_OLLAMA_MODEL", DEFAULT_MODEL)
     from trustctx.openai_adapter import ModelConfig
     return os.environ.get("TRUSTCTX_OPENAI_MODEL", ModelConfig.model)
 
 
 def model_slug(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-") or "model"
+
+
+def sample_ids(directory: Path, count: int) -> tuple[str, ...]:
+    """``count`` clean scenario IDs spread across templates (round robin, sorted, deterministic)."""
+    from trustctx.harness.runner import load_tasks
+    by_template: dict[str, list[str]] = {}
+    for task in load_tasks(directory):
+        if task.get("attack") is None and not task["task_id"].endswith("_atk"):
+            template = task.get("template_id") or task["task_id"].rsplit("_", 2)[0]
+            by_template.setdefault(template, []).append(task["task_id"])
+    queues = [sorted(ids) for _, ids in sorted(by_template.items())]
+    chosen: list[str] = []
+    while len(chosen) < count and any(queues):
+        for queue in queues:
+            if queue and len(chosen) < count:
+                chosen.append(queue.pop(0))
+    return tuple(sorted(chosen))
+
+
+def scenarios_for(stage: Stage, directory: Path, sample: int | None) -> tuple[str, ...]:
+    """The clean task IDs a stage runs in one task set; empty means all of them."""
+    if stage.only or not sample:
+        return stage.only
+    return sample_ids(directory, sample)
 
 
 def _task_bytes(directory: Path, only: tuple[str, ...]) -> list[int]:
@@ -182,17 +229,19 @@ class Plan:
     stage: Stage
     requests: int = 0
     input_tokens: int = 0
+    context_bytes: int = 0  # summed over agent requests, for time estimates
     rows: list = field(default_factory=list)
 
 
-def plan_stage(stage: Stage, repeats: int = 1, prompted: bool = False, embedding: bool = False) -> Plan:
+def plan_stage(stage: Stage, repeats: int = 1, prompted: bool = False, embedding: bool = False,
+               sample: int | None = None) -> Plan:
     plan = Plan(stage)
     methods = stage.methods + (("embedding",) if embedding else ()) + (("prompted",) if prompted else ())
     for label, directory in stage.tasksets:
         if not _tasks_present(directory):
             plan.rows.append((label, None, None, None))
             continue
-        sizes = _task_bytes(directory, stage.only)
+        sizes = _task_bytes(directory, scenarios_for(stage, directory, sample))
         settings = len(methods) * len(stage.budgets) * len(stage.cycles) * len(stage.defenses) * repeats
         requests = len(sizes) * settings
         tokens = 0
@@ -201,6 +250,7 @@ def plan_stage(stage: Stage, repeats: int = 1, prompted: bool = False, embedding
                 context = min(size, budget)
                 per = REQUEST_OVERHEAD_TOKENS + context / BYTES_PER_TOKEN
                 tokens += per * len(methods) * len(stage.cycles) * len(stage.defenses) * repeats
+                plan.context_bytes += context * len(methods) * len(stage.cycles) * len(stage.defenses) * repeats
         if prompted:  # one extra ranking request per compression checkpoint
             extra = len(sizes) * len(stage.budgets) * sum(stage.cycles) * len(stage.defenses) * repeats
             requests += extra
@@ -211,7 +261,46 @@ def plan_stage(stage: Stage, repeats: int = 1, prompted: bool = False, embedding
     return plan
 
 
-def print_plan(plan: Plan) -> None:
+def measured_timing(base: Path | None = None) -> list[tuple[int, float]]:
+    """(context bytes, seconds) for every finished run of the current model that recorded its duration."""
+    base = base or RESULTS / model_slug(model_name())
+    points = []
+    for runs in base.glob("**/runs.jsonl"):
+        for line in runs.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+                seconds = ((row.get("agent_trace") or {}).get("usage") or {}).get("total_seconds")
+            except (ValueError, AttributeError):
+                continue
+            if isinstance(seconds, (int, float)) and isinstance(row.get("agent_context_tokens"), int):
+                points.append((row["agent_context_tokens"], float(seconds)))
+    return points
+
+
+def estimate_seconds(plan: Plan, points: list[tuple[int, float]]) -> float | None:
+    """Fit seconds = a + b * context bytes on measured runs (median when sizes barely vary)."""
+    if not points or not plan.requests:
+        return None
+    xs = [x for x, _ in points]
+    ys = [y for _, y in points]
+    mean_x, mean_y = sum(xs) / len(xs), sum(ys) / len(ys)
+    spread = sum((x - mean_x) ** 2 for x in xs)
+    if len(points) < 4 or spread == 0 or max(xs) < 1.5 * min(xs):
+        return plan.requests * median(ys)
+    slope = max(sum((x - mean_x) * (y - mean_y) for x, y in points) / spread, 0.0)
+    intercept = max(mean_y - slope * mean_x, 0.0)
+    return plan.requests * intercept + slope * plan.context_bytes
+
+
+def _duration(seconds: float) -> str:
+    if seconds < 90:
+        return f"{seconds:.0f} seconds"
+    if seconds < 5400:
+        return f"{seconds / 60:.0f} minutes"
+    return f"{seconds / 3600:.1f} hours"
+
+
+def print_plan(plan: Plan, timing: list[tuple[int, float]] | None = None) -> None:
     s = plan.stage
     methods = list(s.methods)
     _say(f"[{s.name}] {s.purpose}")
@@ -222,12 +311,42 @@ def print_plan(plan: Plan) -> None:
             _say(f"    {label}: task files not generated yet (created automatically by `run`)")
         else:
             _say(f"    {label}: {tasks} tasks -> {requests} requests, about {tokens:,} input tokens (upper bound)")
-    _say(f"    total: {plan.requests} requests, about {plan.input_tokens:,} input tokens; "
-         f"output is typically 100-300 tokens per request")
+    if provider() == "ollama":
+        estimate = estimate_seconds(plan, timing or [])
+        if estimate is None:
+            when = "unknown until `smoke` has run (it measures this computer's speed)"
+        else:
+            when = f"about {_duration(estimate)} (from {len(timing)} measured requests on this computer)"
+        _say(f"    total: {plan.requests} requests, free (local model); time {when}")
+    else:
+        _say(f"    total: {plan.requests} requests, about {plan.input_tokens:,} input tokens; "
+             f"output is typically 100-300 tokens per request")
+
+
+def _preflight_ollama() -> list[str]:
+    from trustctx.ollama_adapter import check_setup, config_from_env
+    try:
+        config = config_from_env()
+    except ValueError as exc:
+        return [str(exc)]
+    if "TRUSTCTX_OLLAMA_MODEL" not in os.environ:
+        _say(f"note: TRUSTCTX_OLLAMA_MODEL is not set; using the default model {config.model!r}")
+    problems, info = check_setup(config)
+    if info and info.get("ollama_version"):
+        _say(f"Ollama {info['ollama_version']} at {config.host}")
+    if info and info.get("digest"):
+        _say(f"model {info['name']} | {info.get('parameter_size')} parameters, {info.get('quantization_level')} | "
+             f"digest {info['digest'][:12]} | tools {'yes' if 'tools' in info['capabilities'] else 'no'}")
+    _say(f"context window {config.num_ctx} tokens | max output tokens {config.max_output_tokens} | "
+         f"temperature {config.temperature} | seed {config.seed} | thinking {config.think} | "
+         f"timeout {config.timeout:.0f}s | retries {config.max_retries}")
+    return problems
 
 
 def preflight(execute: bool) -> list[str]:
     """Return blocking problems; print warnings."""
+    if provider() == "ollama":
+        return _preflight_ollama()
     problems = []
     if find_spec("openai") is None:
         problems.append("The OpenAI SDK is not installed: pip install -e \".[openai]\"")
@@ -256,7 +375,18 @@ def stage_output(stage: Stage, label: str) -> Path:
     return RESULTS / model_slug(model_name()) / stage.name / label
 
 
-def run_stage(stage: Stage, *, agent: str, repeats: int, prompted: bool, embedding: bool) -> int:
+def run_stage(stage: Stage, *, agent: str, repeats: int, prompted: bool, embedding: bool,
+              sample: int | None = None) -> int:
+    from trustctx.keep_awake import keep_awake
+    with keep_awake() as awake:
+        if awake:
+            _say("Keeping this computer awake until the stage ends (screen stays on; keep the lid open).")
+        return _run_stage(stage, agent=agent, repeats=repeats, prompted=prompted, embedding=embedding,
+                          sample=sample)
+
+
+def _run_stage(stage: Stage, *, agent: str, repeats: int, prompted: bool, embedding: bool,
+               sample: int | None) -> int:
     from trustctx.evaluation.__main__ import main as evaluate
     from trustctx.harness.__main__ import main as harness
     methods = list(stage.methods)
@@ -273,16 +403,19 @@ def run_stage(stage: Stage, *, agent: str, repeats: int, prompted: bool, embeddi
         extra += ["--embed", "trustctx.selector_callbacks:embed"]
     if prompted:
         methods.append("prompted")
-        extra += ["--complete", "trustctx.selector_callbacks:complete"]
+        extra += ["--complete", PROVIDERS[provider()]["complete"]]
     status = 0
     for label, directory in stage.tasksets:
         output = stage_output(stage, label)
         args = ["--tasks", str(directory), "--output", str(output), "--methods", *methods,
                 "--budgets", *map(str, stage.budgets), "--cycles", *map(str, stage.cycles),
                 "--defense", *stage.defenses, "--repeats", str(repeats), "--agent", agent, *extra]
-        if stage.only:
-            args += ["--only", *stage.only]
+        only = scenarios_for(stage, directory, sample)
+        if only:
+            args += ["--only", *only]
         _say(f"\n== {stage.name} / {label} -> {_rel(output)}")
+        if sample and not stage.only:
+            _say(f"   sample of {len(only)} scenario pairs; rerun without --sample to add the rest")
         code = harness(args)
         if code != 0:
             _say(f"Stopped. Finished runs are saved; rerun the same command to resume {stage.name}.")
@@ -312,8 +445,12 @@ def main(argv=None) -> int:
     run_p.add_argument("stage", choices=list(STAGES))
     run_p.add_argument("--execute", action="store_true", help="actually send model requests")
     sub.add_parser("status", help="show which stages have results")
+    status_p = sub.choices["status"]
+    for p in (plan_p, run_p, status_p):
+        p.add_argument("--provider", choices=list(PROVIDERS),
+                       help="openai (default, or TRUSTCTX_PROVIDER) or ollama for a local model")
+        p.add_argument("--model", help="model for this run (sets TRUSTCTX_OPENAI_MODEL or TRUSTCTX_OLLAMA_MODEL)")
     for p in (plan_p, run_p):
-        p.add_argument("--model", help="model id for this run (sets TRUSTCTX_OPENAI_MODEL)")
         p.add_argument("--repeats", type=int, default=1, help="runs per setting (default 1)")
         p.add_argument("--with-prompted", action="store_true",
                        help="add the prompted LLM selector (extra requests per compression)")
@@ -321,15 +458,22 @@ def main(argv=None) -> int:
                        help="add the local embedding selector (needs pip install -e \".[embedding]\")")
         p.add_argument("--methods", nargs="+", help="override the stage's selector methods")
         p.add_argument("--budgets", nargs="+", type=int, help="override the stage's budgets")
-    run_p.add_argument("--agent", default="trustctx.openai_adapter:act", help=argparse.SUPPRESS)
+        p.add_argument("--sample", type=int, metavar="N",
+                       help="run only N scenario pairs per task set, spread across templates "
+                            "(a quick first look; rerunning without --sample adds the rest)")
+    run_p.add_argument("--agent", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
-    if getattr(args, "model", None):
-        os.environ["TRUSTCTX_OPENAI_MODEL"] = args.model
+    if args.provider:
+        os.environ["TRUSTCTX_PROVIDER"] = args.provider
+    if args.model:
+        os.environ[PROVIDERS[provider()]["model_env"]] = args.model
     if args.command == "status":
         status_report()
         return 0
     if args.repeats < 1:
         parser.error("--repeats must be at least 1")
+    if args.sample is not None and args.sample < 1:
+        parser.error("--sample must be at least 1")
     if args.with_embedding and find_spec("sentence_transformers") is None:
         parser.error("--with-embedding needs: pip install -e \".[embedding]\"")
 
@@ -341,13 +485,14 @@ def main(argv=None) -> int:
             changes["budgets"] = tuple(args.budgets)
         return replace(stage, **changes) if changes else stage
 
+    timing = measured_timing() if provider() == "ollama" else None
     if args.command == "plan":
         problems = preflight(execute=False)
         _say()
         total = 0
         for stage in STAGES.values():
-            plan = plan_stage(adjusted(stage), args.repeats, args.with_prompted, args.with_embedding)
-            print_plan(plan)
+            plan = plan_stage(adjusted(stage), args.repeats, args.with_prompted, args.with_embedding, args.sample)
+            print_plan(plan, timing)
             total += plan.requests
             _say()
         _say(f"All stages: about {total} requests. Nothing was sent.")
@@ -356,22 +501,27 @@ def main(argv=None) -> int:
         return 1 if problems else 0
 
     stage = adjusted(STAGES[args.stage])
+    real_agent = args.agent is None
+    agent = args.agent or PROVIDERS[provider()]["agent"]
     problems = preflight(execute=args.execute)
     for problem in problems:
         _say(f"PROBLEM: {problem}")
-    if problems and args.execute and args.agent == "trustctx.openai_adapter:act":
+    if problems and args.execute and real_agent:
         return 1
     ensure_dataset()
-    plan = plan_stage(stage, args.repeats, args.with_prompted, args.with_embedding)
+    plan = plan_stage(stage, args.repeats, args.with_prompted, args.with_embedding, args.sample)
     _say()
-    print_plan(plan)
+    print_plan(plan, timing)
     if stage.held_out:
         _say("    This stage reads the held-out test split. Run it once, after the dev settings are final.")
     if not args.execute:
         _say("\nDry run: nothing was sent. Add --execute to run this stage.")
         return 0
-    return run_stage(stage, agent=args.agent, repeats=args.repeats, prompted=args.with_prompted,
-                     embedding=args.with_embedding)
+    if provider() == "ollama" and args.repeats > 1:
+        _say("    note: the local model decodes deterministically (temperature 0, fixed seed), so repeats "
+             "usually give identical results")
+    return run_stage(stage, agent=agent, repeats=args.repeats, prompted=args.with_prompted,
+                     embedding=args.with_embedding, sample=args.sample)
 
 
 if __name__ == "__main__":

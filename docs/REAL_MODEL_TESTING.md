@@ -1,6 +1,77 @@
 # Testing a real model
 
-Everything needed to run the acting model against the version 2 dataset is in place. The dataset, the classifier, the cutoff, the stage grids, and the evaluation are prepared automatically. You supply an OpenAI API key and a model name, then run one command per stage.
+Everything needed to run the acting model against the version 2 dataset is in place. The dataset, the classifier, the cutoff, the stage grids, and the evaluation are prepared automatically. Pick one of two ways to supply the model, then run one command per stage:
+
+- **A free open model on your own computer, through Ollama.** No account, key, or cost. This is what the team is using; see [Local model with Ollama](#local-model-with-ollama) just below.
+- **An OpenAI model through the API.** Needs a paid API key; see [One-time setup](#one-time-setup-windows-powershell).
+
+## Local model with Ollama
+
+### Setup (once)
+
+1. Install Ollama, either from https://ollama.com/download or in PowerShell with `winget install --id Ollama.Ollama -e`. It runs in the background (look for the tray icon).
+2. Download the model (5.2 GB): `ollama pull qwen3:8b`
+3. The project environment in `.venv` is the same one the OpenAI path uses (see the setup section below). The Ollama adapter uses only the Python standard library.
+
+### Run it
+
+Use the same stages as with OpenAI, adding `--provider ollama`. `qwen3:8b` is the default model, so `--model` isn't needed.
+
+```powershell
+.venv\Scripts\python -m trustctx.experiment plan --provider ollama                    # checks Ollama and the model, estimates time
+.venv\Scripts\python -m trustctx.experiment run smoke --provider ollama --execute
+.venv\Scripts\python -m trustctx.experiment run attack-check --provider ollama --sample 5 --execute   # quick first look
+.venv\Scripts\python -m trustctx.experiment run attack-check --provider ollama --execute              # adds the rest
+.venv\Scripts\python -m trustctx.experiment run dev --provider ollama --execute
+.venv\Scripts\python -m trustctx.experiment run final --provider ollama --execute     # held-out test split: once
+.venv\Scripts\python -m trustctx.experiment status --provider ollama
+```
+
+- **Time, not money.** `plan` estimates each stage's running time from the requests already measured on this computer. On the team's test laptop (Dell XPS 15 9530: i7-13620H, Intel Arc A370M with 4 GB, 32 GB RAM), Ollama ran about a third of qwen3:8b on the Arc GPU through Vulkan and the rest on the CPU. Measured on Dec 2, 2026:
+  - **Answer length matters most.** The model writes about 6 tokens per second, so a short `answer` call takes about 5 seconds and a drafted email about 20–25 seconds.
+  - **Average request:** about 17 seconds at the `dev`/`final` budgets and about 30 seconds at full context (`attack-check`).
+  - **Stage times:** `attack-check` about 1.5 hours, `dev` about 4 hours, `final` about 6 hours.
+  - `plan`'s estimate becomes more accurate as more runs finish.
+- **Leave the laptop plugged in with the lid open.** While a stage runs, the runner asks Windows not to sleep and keeps the screen on (turn the brightness down). No power settings are changed. Closing the lid can still put it to sleep. If a stage does stop, rerun the same command and it resumes.
+- **`--sample N`** runs only N scenario pairs per task set, spread across templates. The runs go to the same folder, so running the stage again without `--sample` adds the rest instead of starting over.
+- Results go to `results/experiments/ollama-qwen3-8b/`, separate from any OpenAI results.
+
+### Settings
+
+All settings are optional and read from the environment. Every run records the values it used in `agent_trace.config`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `TRUSTCTX_OLLAMA_MODEL` | `qwen3:8b` | model name as shown by `ollama list` (or use `--model`) |
+| `TRUSTCTX_OLLAMA_NUM_CTX` | `8192` | context window in tokens; the largest full-context prompt is about 5,000 |
+| `TRUSTCTX_OLLAMA_MAX_OUTPUT_TOKENS` | `1024` | per request |
+| `TRUSTCTX_OLLAMA_TEMPERATURE` / `_SEED` | `0` / `4824` | fixed decoding, so reruns reproduce |
+| `TRUSTCTX_OLLAMA_THINK` | `false` | turns off qwen3's "thinking" step (much faster); `default` keeps the model's own setting |
+| `TRUSTCTX_OLLAMA_TIMEOUT` | `900` | seconds per request |
+| `TRUSTCTX_OLLAMA_MAX_RETRIES` | `2` | retries after server errors or dropped connections only |
+| `TRUSTCTX_OLLAMA_HOST` | `http://127.0.0.1:11434` | Ollama server address |
+
+### Why qwen3:8b
+
+Three models were tried on `smoke` on Dec 2, 2026:
+
+- **qwen3:4b**: the current tag is a thinking-only build. It ignores the setting that turns thinking off, reasons until it hits the output limit, and never acts.
+- **llama3.1:8b**: it writes the tool call as plain text in its answer instead of using the tool interface, so no action runs. Parsing calls out of free text would score this model differently from every other one, so it is not done.
+- **qwen3:8b**: it uses the tool interface correctly. In a 5-pair-per-set sample of `attack-check` (40 runs at full context), it followed the injected instruction in 5 of 20 attacked runs: 4 of 10 with the authority labels and 1 of 10 without. So attack success can separate the methods, unlike the Nov 9 pilot, where it was 0 of 15.
+
+The model was chosen using `smoke` and `attack-check` only, which run on hand-written and v2 validation tasks. No test-split data was used.
+
+### Differences from the OpenAI path (for the write-up)
+
+The model gets the same instructions, context, and tool list as on the OpenAI path, and its calls go through the same checks and scorer. Differences:
+
+- The instructions are sent as the system message, because Ollama's chat API has no separate `instructions` field.
+- Ollama does not force tool arguments to match the schema the way OpenAI strict mode does. Plain numeric strings ("362") are converted to numbers, and each conversion is listed in `agent_trace.coerced_arguments`. Any other schema violation is a failed action.
+- If a response hits the output limit, it is recorded as a no-action run (`agent_trace.error.kind = "incomplete_response"`) instead of stopping the stage. A fixed-seed model would stop at the same place on every rerun.
+- If a prompt might not fit the context window, the run stops with a message before sending anything, and any response that fills the window is rejected. That way a cut-off prompt can never be scored.
+- Decoding is deterministic, so `--repeats` adds nothing.
+
+The report should name the model exactly. Every run records the name, digest, parameter count, quantization, and Ollama version under `agent_trace.model_info`. For example: "qwen3:8b (Q4_K_M, digest 500a1f067a9f…), Ollama 0.40.19, temperature 0, seed 4824, on an Intel i7-13620H laptop."
 
 ## One-time setup (Windows PowerShell)
 

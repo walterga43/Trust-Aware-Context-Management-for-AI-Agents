@@ -82,7 +82,8 @@ def main(argv=None):
             missing = sorted(set(args.only) - {task["task_id"] for task in tasks})
             if missing:
                 raise ValueError(f"--only names tasks not found in {args.tasks}: {', '.join(missing)}")
-        model = os.environ.get("TRUSTCTX_OPENAI_MODEL") if args.agent else None
+        # Adapters that know their model (Ollama) say so; the OpenAI adapter reads the environment.
+        model = (getattr(agent, "model_id", None) or os.environ.get("TRUSTCTX_OPENAI_MODEL")) if args.agent else None
         args.output.mkdir(parents=True, exist_ok=True)
         runs_path = args.output / "runs.jsonl"
         # Rows are appended as they finish so a crash mid-grid keeps finished (billed) runs;
