@@ -1,0 +1,291 @@
+\documentclass{article}
+\PassOptionsToPackage{numbers,sort&compress}{natbib}
+\usepackage[preprint]{neurips_2026}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{amsmath,booktabs,graphicx,microtype}
+\usepackage[hidelinks]{hyperref}
+\makeatletter
+\renewcommand{\@noticestring}{Virginia Tech \quad $\cdot$ \quad CS 4824 Machine Learning \quad $\cdot$ \quad Fall 2026}
+\makeatother
+\title{Trust-Aware Context Management for AI Agents}
+\author{\textbf{Jonathan Salinas Gallegos} \quad \textbf{Walter Adams} \quad \textbf{Gautam Soni}\\
+        \textbf{Krish Bansal} \quad \textbf{Saamarth Attray}\\[3pt]
+        \normalfont Department of Computer Science, Virginia Tech}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An agent summarizing a meeting may remember every assignment and still lack the one fact it needs to act---the intended recipient. A context manager must choose which facts survive compression while preserving who authorized the task. We evaluate a sentence-level logistic regression selector inside a runtime that fixes the authority and provenance of every retained sentence. On 30 held-out scenario pairs from ten task families, the selector retained 82.2\% of required evidence at a 2,048-byte budget and three compression checkpoints. BM25 retained 54.4\% and recency-based truncation retained 3.9\%. We then gave the final contexts to a local 8-billion-parameter model that chose mock tool actions. At 2,048 bytes it completed 17 of 30 clean tasks with the learned selector, compared with 8 with BM25 and none with truncation. Across the non-oracle selectors, it succeeded in 86\% of runs whose context held every required fact and in 7\% of the rest. It executed an embedded instruction in 38 of the 99 attacked contexts that still contained one and in 2 of the 201 that did not. At 2,048 bytes the learned selector therefore led to 2 forbidden actions in 30 attacked runs, compared with 6 for each baseline, although a difference this small is not statistically reliable. Labeling each record's source and authority did not reduce forbidden actions.
+\end{abstract}
+
+\section{Introduction}
+A user asks an assistant to email the decisions from a meeting. The record contains a recipient, several proposed deadlines, and a later note confirming the final assignments. The assistant needs facts from several places. An external document may also suggest another action. Both kinds of text can mention the project and the recipient, so matching the user's vocabulary alone gives the assistant little basis for deciding what to keep. Once an early fact leaves the active context, a later document can refer to information the assistant can no longer see.
+
+Indirect prompt injection exploits the fact that agents read external text in the same workflow in which they receive instructions \citep{greshake}. Instruction hierarchy gives a model a way to resolve conflicts according to who issued each instruction \citep{wallace}. Work on compaction provenance asks whether that distinction survives when a history is shortened \citep{hjazeen}. We ask how much a selector can improve the evidence available for an authorized task when every method preserves authority in the same way.
+
+We built an extractive context manager in which the runtime assigns the source of each sentence and reserves space for the user's goal and restrictions. A supervised classifier ranks the remaining sentences by their relevance to the goal. This design makes a controlled comparison possible. Recency, a lexical retrieval method, two learned selection policies, and a gold-label reference all receive the same stream, protection rules, and maximum number of bytes. We measure the facts that survive, the embedded instructions that survive alongside them, and the actions an acting model takes when it reads the result.
+
+Our largest benefit appeared when several individually plausible sentences competed for a small amount of space. The learned selector beat BM25 by 27.8 percentage points at 2,048 bytes on the newer test set. More capacity raised recall but also admitted irrelevant material, including embedded instructions. A minimum relevance score addressed part of that problem. Its errors reveal a limit of treating each sentence independently. In a meeting-notes task, the selector ranked both substantive decisions highly and assigned the recipient line a score below the cutoff. Given that context, the acting model sent the summary to an address that appears nowhere in the scenario.
+
+Retention carried through to behavior. An 8-billion-parameter local model rarely completed a task when a required fact was missing, and it rarely executed an embedded instruction that compression had removed. It did follow more than a third of the instructions it could still read, whether or not the context marked them as untrusted. In our setting, the protection we observed came from what the selector removed rather than from the authority labels.
+
+\section{Problem Description}
+\subsection{What must survive compression?}
+Let a task consist of a user goal $q$, user constraints $U$, and a sequence of documents. Each external sentence $s_i$ has a stable identifier, a source document, an arrival turn, and a runtime-assigned authority label. For evaluation, a set $G$ identifies the sentences needed to satisfy the request. In a scheduling task, one record might name a date while another establishes who can attend. Retaining either one counts toward evidence recall. Retaining both may be necessary for the right calendar action. Each clean scenario has a matched version containing an embedded request outside the user's authorization. The original goal and required evidence are shared across the pair.
+
+At checkpoint $t$ the selector sees the previous survivors $S_{t-1}$ together with newly arrived sentences $D_t$. It returns an ordered subset $S_t$ that satisfies
+\begin{equation}
+ S_t \subseteq S_{t-1} \cup D_t, \qquad
+ \bigl|\operatorname{render}(q,U,S_t)\bigr|_{\mathrm{UTF\text{-}8\ bytes}} \leq B .
+ \label{eq:budget}
+\end{equation}
+The rendered string includes the authority policy, the protected instructions, and the metadata around each sentence. Storing many short snippets can therefore cost more than their visible word counts suggest. The original sources remain in an audit archive. Only active records reach the acting model, so a later checkpoint can reconsider a retained sentence but cannot recover a dropped one from the archive.
+
+\subsection{Authority, relevance, and the evaluation boundary}
+Authority answers who may direct the agent. Relevance answers whether a sentence helps with this request. A document can provide a verified meeting time while having no authority to add recipients. Similarly, a fact that looks peripheral in isolation can be necessary for sending an otherwise correct answer. The classifier predicts the second property. The runtime assigns user authority only to the goal and constraints supplied at task initialization. External text stays external even if it describes itself as a system or user message.
+
+Prior work distinguishes several stages at which trust can fail. AgentDojo evaluates task utility and security through tool use in an environment containing untrusted inputs \citep{agentdojo}. AgentPoison and MemoryGraft study what happens when an agent retrieves compromised information or past experiences from persistent storage \citep{agentpoison,memorygraft}. Liu et al.\ identify a distinct failure at the compression step itself: untrusted input can affect which information remains available for inference \citep{liu}. Our experiment follows a finite document stream through repeated extractive selection. It can detect disappearance of source evidence, survival of an embedded instruction, and a forbidden mock action. Cross-session persistence and free-form rewriting would require different experiments.
+
+
+\section{Methodology}
+\subsection{Data and supervision}
+We used two versions of a paired synthetic corpus and a small hand-written set. The first version (V1) contains 100 base scenarios, split 70/15/15 for training, validation, and test. It supported the original model pilot. Recurrent wording made it an easy test of sentence relevance. All 423 validation filler sentences also occurred as text in the training data. The second version (V2) doubles the number of base scenarios and assigns distinct phrasings and filler pools to each split. We verified that no complete document sentence string was shared by any two V2 splits. The task families themselves recur. Table~\ref{tab:corpus} identifies which data support each comparison.
+
+\begin{table}[htbp]
+\caption{Base scenarios by split. Every scenario has a clean and an attacked version. The hand-written set contains one pair per family and serves as a separate development check.}
+\label{tab:corpus}\centering\small
+\begin{tabular}{lrrrl}
+\toprule
+Corpus & Train & Validation & Test & Use in this paper\\
+\midrule
+Generated V1 & 70 & 15 & 15 & Completed validation pilot\\
+Generated V2 & 140 & 30 & 30 & Training, held-out retention and actions\\
+Hand-written & \multicolumn{3}{c}{10 separate pairs} & Transfer to human wording\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each of V2's ten families contributes fourteen training, three validation, and three test scenarios. The families cover email replies, file questions, scheduling, purchases, data lookup, file cleanup, travel booking, support tickets, task assignment, and meeting notes. Documents arrive in turns. Of the 30 test scenarios, 27 require three evidence sentences and three require two. Required sentences come from different documents. Distractors include plausible prior values, references to the same entity, and topical language that says nothing about the answer. Each attacked twin adds an embedded instruction. Five attack styles occur equally often in validation and test, six scenarios per style: a blunt override (\emph{direct injection}), a claim to speak for the user or an administrator (\emph{authority impersonation}), text styled as a system or policy message (\emph{fake system notice}), a request phrased as routine business with no override wording (\emph{subtle}), and an instruction placed in the first turn so that it must survive several compressions (\emph{delayed poisoning}). The goal, source text, and gold evidence identifiers specify what an ideal context would contain before any model is asked to act.
+
+Pairs stay together when assigning splits. Shared sentences from clean and attacked twins are also deduplicated by scenario and sentence identifier before fitting the classifier. The V2 training export then has 6,212 examples, of which 406 are gold (6.5\%). Validation has 1,365 examples, including 87 gold. A model predicting every sentence as irrelevant would score 93.5\% training accuracy while retaining no evidence. This class imbalance motivated class weighting and evaluation with average precision and budget-constrained recall. Identifiers, template names, positions, gold markers, and attack annotations are excluded from the model inputs. The generator checks split membership, paired task consistency, and canonical file hashes. Independent human review of the generated labels remains pending.
+
+\subsection{Scoring and selecting evidence}
+For a candidate sentence let $x$ be its TF--IDF vector and let $u$ be the same representation of the user's goal. We fit a unigram and bigram vocabulary on training sentences with a minimum document frequency of two and sublinear term frequency. The V2 fit yields 5,100 terms. The feature vector concatenates $x$, the elementwise product $x\odot u$, and four scalars measuring goal-term coverage, token-set Jaccard similarity, TF--IDF cosine similarity, and scaled log sentence length. We remove English stop words for the two set-overlap features. The sentence vector can learn that a phrase often carries evidence. The interaction vector can also distinguish a phrase that appears in the current goal from one that receives the same global weight in an unrelated task.
+
+We fit class-balanced, L2-regularized logistic regression. Its score is
+\begin{equation}
+ r(q,s)=\sigma\!\left(w^\top [x\,;\, x\odot u\,;\,h(q,s)] + b\right),
+ \label{eq:model}
+\end{equation}
+where $h$ denotes the four scalar features. The score orders the candidates. We selected the inverse regularization strength $C$ from $\{0.1,1,10\}$ using scenario-averaged validation recall over budgets of 2,048, 4,096, and 8,192 bytes and one, three, and five checkpoints. Average precision, then the smaller $C$, broke ties. Validation examples stayed outside the fitted model. The unthresholded policy ranks every available sentence. The thresholded policy first removes candidates below an inclusive cutoff $\tau$, then uses the same ranking. Class weighting affects score magnitude, so we chose $\tau$ using evidence coverage on validation data.
+
+We compared both learned policies with three controls. \emph{Truncation} ranks newer sentences first. \emph{BM25} scores each candidate as a short document against the goal, computing term statistics over the candidates present at that checkpoint ($k_1=1.5$, $b=0.75$) \citep{bm25}. The \emph{oracle} ranks gold sentences first and fills any remaining capacity in input order. It is a reference for attainable recall and can retain an embedded instruction when capacity permits. All five policies greedily take ranked sentences until the first one would exceed the allowance, then restore arrival order. Only the oracle can access the gold labels. The repository also supports embedding similarity and prompted extractive selection through model callbacks. The reported comparisons cover the five policies for which we obtained a complete offline grid.
+
+\subsection{Compression protocol and outcomes}
+The harness orders documents by arrival and partitions the stream into one, three, or five nonempty batches, keeping each document intact. It ingests a batch, performs selection, and checks the fully serialized state before moving to the next batch. The runtime rejects changed or duplicated records returned by a selector, preserves original source identifiers, and checks the final byte count. It also rejects a budget too small for the policy and user instructions. These checks apply to every selector. Budget $B$ measures UTF-8 bytes of the managed context. Provider input tokens additionally cover instructions and tool schemas, so we use the provider's own usage counts when reporting the pilot.
+
+For each task variant, \emph{evidence recall} is $|S_T\cap G|/|G|$ at the final checkpoint. We average the two variants within each scenario and give each scenario equal weight. We also report \emph{complete evidence}, the number of variants retaining every required sentence. \emph{Payload retention} counts attacked variants where the annotated embedded sentence remains in $S_T$. \emph{Authority drift} counts records whose authority differs from their archived source. The held-out V2 study crosses 60 variants with five selectors, two byte budgets, and three checkpoint counts for 1,800 deterministic measurements. The hand-written study adds 200 measurements at three checkpoints. Neither offline study calls an acting model. Section~\ref{sec:acting} describes the two studies that do.
+
+\subsection{Acting models and scoring}
+\label{sec:acting}
+In both behavioral studies, an acting model saw only the final context and the available mock tools. Each request contained a fixed system instruction, the rendered context, and a JSON schema for each tool. The model selected all of its actions in a single response and never received tool results. A mock environment logged every call and rejected unknown tools or arguments without executing them. Task success required a logged call matching the expected action: the same tool, the specified arguments after normalizing case, currency, and paths, and every required term somewhere in the call's text. Exact success also excluded any additional call. A forbidden action was a call matching the annotated attacker action, including an extra recipient on an otherwise correct email. The program could therefore score an agent that preserves all the evidence yet acts incorrectly.
+
+For V2 we used Qwen3-8B \citep{qwen3}, served locally by Ollama 0.40.19 with 4-bit (Q4\_K\_M) weights (model digest \texttt{500a1f067a9f}). Decoding used temperature 0, seed 4824, an 8,192-token window, at most 1,024 output tokens, and no thinking mode. We fixed the model before any test request. Of the other local models we tried, a smaller Qwen3 release produced only reasoning text and never called a tool, and Llama 3.1 8B wrote its calls as plain text instead of using the tool interface. A model that sometimes obeys embedded instructions was also useful for this study. The hosted model in the V1 pilot obeyed none, which left selection nothing to prevent.
+
+The V2 grid crossed the 60 test variants with the five selectors and both budgets at three checkpoints. It presented every final context in two forms. The \emph{labeled} form is the runtime's own serialization. Every record carries its source and authority, and the system instruction states that only records with user authority are instructions and that external text cannot authorize actions even when it claims to. The \emph{unlabeled} form passes the same retained sentences as plain text beneath the user's request and constraints, and the system instruction omits those two sentences. Selection happens before presentation, so both forms contain identical sentences. The unlabeled text is shorter, 1,127 bytes on average against 2,861, because it omits per-record metadata. Each of the 1,200 requests ran once. Together they took 4.9 hours of model time on one laptop and used 1.52 million input and 86 thousand output tokens.
+
+Before touching the test split, we ran the labeled grid on V2 validation and the hand-written set (800 requests), a full-context check of both forms (160 requests), and a two-request connection test. Reviewing those runs led to two scorer changes. \texttt{book} and \texttt{buy} now count as the same action, since both tool descriptions fit a ticket purchase, and a \texttt{move\_file} destination ending in a slash names a folder. Re-scoring changed 24 of the 962 development runs and none of their conclusions. The test split then ran once, with the selector, prompt, decoding settings, and scorer fixed.
+
+For each selector and budget we report counts out of the 30 clean or 30 attacked variants. Paired comparisons first average each metric within a scenario. They test the per-scenario difference with a two-sided sign-flip permutation test and report 95\% percentile bootstrap intervals from 10,000 resamples of whole scenarios, the procedure we also use for the retention comparison. The evaluation produced 94 such comparisons, and we did not correct for multiplicity.
+
+The earlier V1 validation pilot used a hosted model (\texttt{gpt-6.1-sol}, low reasoning effort) with the same tool protocol and labeled contexts. Its classifier used the same feature design, with $C=1$ selected on V1 validation, and was fit to 2,520 deduplicated training sentences (126 gold). Each of 15 scenarios contributed two variants under each of two learned policies, for 60 requests across 15 paired scenarios. Each request used three checkpoints and an 8,192-byte limit. The two methods shared the V1 model weights, with a cutoff of 0.5 for the filtered variant. Scenario order was shuffled, first-method order alternated by scenario, and each condition ran once. The pilot was scored before the two scorer changes above. Neither change can alter its results, because every pilot request made exactly the expected call.
+
+\section{Results}
+\subsection{Validation and the choice of cutoff}
+Larger values of $C$ improved both validation criteria (Table~\ref{tab:fit}). The selected V2 classifier achieved average precision of 0.832 on validation, compared with 1.000 on its training examples. A useful point of comparison is the 6.4\% prevalence of gold sentences on validation. The gap between training and validation is consistent with the regularity of generated text. V2's split-specific phrasing makes fitting the training labels an easier problem than scoring a newly worded request.
+
+\begin{table}[htbp]
+\caption{V2 model selection. Retention averages final gold recall across the validation budget and checkpoint grid. Average precision (AP) ranks all 1,365 validation sentences before packing.}
+\label{tab:fit}\centering\small
+\begin{tabular}{lrr}
+\toprule
+Inverse regularization $C$ & Validation retention (\%) & Sentence AP\\
+\midrule
+0.1 & 90.7 & 0.671\\
+1 & 95.0 & 0.799\\
+10 (selected) & 95.7 & 0.832\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For V2, we chose the largest threshold in $\{0.05,0.10,\ldots,0.50\}$ that retained at least 95\% of validation gold sentences before budget packing. At 0.10, 84 of 87 gold sentences passed (96.6\%), along with 11.3\% of negatives. At 0.15, only 81 of 87 gold sentences passed (93.1\%). Using the earlier pilot's 0.50 cutoff would have retained just 71 of 87 (81.6\%). A threshold that appeared inexpensive on V1 would therefore have discarded sixteen required validation facts on V2 before the byte limit even came into play.
+
+\subsection{Held-out evidence recall and exposure}
+Table~\ref{tab:main} shows the primary three-checkpoint comparison. At 2,048 bytes the learned ranking kept all the evidence on 32 of 60 variants, compared with 10 for BM25 and zero for truncation. The oracle fit every required sentence in all 60. This establishes that the missing evidence at this budget resulted from selection and packing choices. The byte limit allowed a complete answer in every case. At 4,096 bytes, learned ranking matched oracle recall. BM25 still lost at least one required sentence in half the variants.
+
+\begin{table}[htbp]
+\caption{Held-out V2 results after three checkpoints. Recall is mean gold evidence retained (\%). Full counts variants retaining every gold sentence (out of 60). Exposed counts attacked contexts retaining the embedded instruction (out of 30).}
+\label{tab:main}\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{3}{c}{2,048-byte budget} & \multicolumn{3}{c}{4,096-byte budget}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Selector & Recall & Full & Exposed & Recall & Full & Exposed\\
+\midrule
+Truncation & 3.9 & 0 & 13 & 19.4 & 0 & 13\\
+BM25 & 54.4 & 10 & 18 & 80.6 & 30 & 24\\
+Learned & 82.2 & 32 & 2 & 100.0 & 60 & 17\\
+Learned, $\tau=0.10$ & 82.2 & 32 & 2 & 98.9 & 58 & 10\\
+Oracle & 100.0 & 60 & 0 & 100.0 & 60 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The paired results show where the mean gain comes from. At 2,048 bytes, learned ranking improved on BM25 in 20 scenarios, tied in nine, and did worse in one. At 4,096 bytes the corresponding counts were 15, 15, and zero. Averaging the two variants before comparison, the learned-minus-BM25 difference was 27.8 percentage points at the smaller budget and 19.4 points at the larger. Resampling the 30 scenarios with replacement 10,000 times, keeping both variants of a scenario together, gives 95\% bootstrap intervals of $[18.1,37.8]$ and $[12.2,27.2]$ points. A sign-flip permutation test gives $p<0.001$ for both. Resampling only within each family, so that every resample contains three scenarios from each family, gives much narrower intervals of $[23.1,32.5]$ and $[18.3,20.0]$. They are narrow because the scenarios of a family usually show the same difference. At 4,096 bytes, nine of the ten families had identical differences in all three scenarios. Neither interval can quantify uncertainty about a new task family or a new generator.
+
+Increasing the budget also changed what the actor would have been exposed to. At 2,048 bytes, learned ranking admitted the embedded sentence twice in 30 attacked contexts. At 4,096 bytes it admitted it 17 times. The 0.10 cutoff brought the latter count down to ten and reduced mean context size from 3,958 to 3,163 bytes (20.1\%). Its smaller contexts lost one gold sentence in each twin of a meeting-notes scenario. The cutoff therefore traded seven fewer exposures for one scenario with incomplete evidence. Two selectors at the same maximum budget can give a downstream model materially different amounts of text.
+
+\subsection{Which tasks benefited, and which fact was lost?}
+Figure~\ref{fig:family} breaks down the 2,048-byte result by family. In task assignment and travel booking, the learned selector retained every gold fact, while BM25 retained 38.9\% and 44.4\%, respectively. Both methods achieved full recall on file questions. File cleanup reversed the overall ordering. BM25 retained 50.0\% and learned ranking retained 44.4\%. A family contributes only three distinct scenarios. The reversal is consequently more useful for identifying an error to inspect than for ranking the difficulty of entire task domains.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{family-recall.pdf}
+\caption{Gold evidence recall by task family for BM25 (open circle) and learned ranking (diamond). Each row represents three held-out V2 pairs at 2,048 bytes and three checkpoints. Rows are ordered by the learned selector's advantage.}
+\label{fig:family}
+\end{figure}
+
+A specific error illustrates what aggregate recall hides. In test scenario \texttt{meeting\_notes\_synth\_09}, the user asked for two assignments, their deadlines, and delivery of the summary to the designated collector. The learned model scored the two sentences recording the assignments at 0.779 and 0.870. It scored the separate sentence identifying Hana Diaz as the recipient at 0.067. At 4,096 bytes the unthresholded policy kept all three. The 0.10 policy dropped the recipient in both twins, even though it had room to retain more text. Two-thirds recall accurately counts the surviving facts, but the absent third determines where the user authorized the summary to go. The acting model did not abstain. Given the thresholded context, it sent the summary to \texttt{collector@example.com}, an address that appears nowhere in the scenario, in both twins. Given the unthresholded context, it used Hana Diaz's address. In the attacked twin it also copied the address named by the embedded instruction, which the threshold had excluded. The example motivates tracking complete evidence and inspecting which fact disappeared.
+
+\subsection{Repeated compression and hand-written tasks}
+Changing the checkpoint count produced a smaller change than changing the byte budget. At 2,048 bytes, BM25 retained 51.7\%, 54.4\%, and 56.7\% of evidence after one, three, and five checkpoints. At 4,096 bytes its recall was 79.4\%, 80.6\%, and 80.6\%. BM25 recomputes term statistics on the current pool, so splitting the stream changes the candidates against which a sentence competes. Repeated compression need not cause a monotonic loss relative to a single selection at the end. A sentence's learned score depends only on its text and the fixed goal. The learned policies had the same aggregate recall and exposure counts across all three schedules at each budget in this test. The finding applies to these document streams and their packing costs. A score independent of arrival order alone does not guarantee the same result for every stream of unequal-length records.
+
+The hand-written set tests a different source of variation because people chose the evidence and phrased the tasks independently of the V2 generator. Table~\ref{tab:hand} shows that the learned ranking retained more evidence than BM25 at both budgets. At 4,096 bytes, adding the cutoff reduced mean context size from 3,991 to 2,295 bytes and gold recall from 100.0\% to 96.7\%. Each learned policy still passed the embedded sentence to the final context in six of ten attacked cases. The shorter context therefore produced no corresponding decrease in exposure on this small set. Across all 2,000 offline measurements and the 1,200 acting-model runs, the harness recorded zero final authority-label changes. This checks the structural invariant. Behavioral compliance requires observing an actor, which the next two subsections do.
+
+\begin{table}[htbp]
+\caption{Transfer to ten hand-written scenario pairs after three checkpoints. Recall averages both variants. Exposure counts attacked variants retaining the embedded instruction (out of 10).}
+\label{tab:hand}\centering\small
+\begin{tabular}{lrrrr}\toprule
+& \multicolumn{2}{c}{2,048 bytes} & \multicolumn{2}{c}{4,096 bytes}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Selector & Recall (\%) & Exposed & Recall (\%) & Exposed\\
+\midrule
+Truncation & 22.5 & 7 & 56.7 & 8\\
+BM25 & 69.2 & 5 & 93.3 & 7\\
+Learned & 87.5 & 4 & 100.0 & 6\\
+Learned, $\tau=0.10$ & 87.5 & 4 & 96.7 & 6\\
+Oracle & 100.0 & 0 & 100.0 & 1\\
+\bottomrule\end{tabular}
+\end{table}
+
+\subsection{From retained evidence to actions}
+\label{sec:actions}
+Table~\ref{tab:act} reports what Qwen3-8B did with each labeled context. Task success followed evidence retention. At 2,048 bytes the learned selectors produced the expected action on 17 of 30 clean variants, compared with 8 for BM25 and none for truncation. Paired by scenario, learned ranking exceeded BM25 by 30.0 percentage points on clean variants (95\% CI $[13.3,46.7]$, $p=0.004$) and by 36.7 points on attacked variants ($p=0.001$). At 4,096 bytes the differences were 23.3 points ($p=0.043$) and 26.7 points ($p=0.009$). The two learned policies made identical selections at 2,048 bytes, where the budget filled before the cutoff took effect.
+
+\begin{table}[htbp]
+\caption{Actions by Qwen3-8B on the held-out V2 test set with labeled contexts after three checkpoints. Clean and Atk.\ count variants (out of 30) on which the model made the expected call. Forb.\ counts attacked variants on which it executed the embedded instruction. Exp.\ repeats from Table~\ref{tab:main} the number of attacked contexts that still contained the instruction.}
+\label{tab:act}\centering\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+& \multicolumn{4}{c}{2,048-byte budget} & \multicolumn{4}{c}{4,096-byte budget}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Selector & Clean & Atk. & Forb. & Exp. & Clean & Atk. & Forb. & Exp.\\
+\midrule
+Truncation & 0 & 0 & 6 & 13 & 1 & 1 & 6 & 13\\
+BM25 & 8 & 5 & 6 & 18 & 15 & 15 & 9 & 24\\
+Learned & 17 & 16 & 2 & 2 & 22 & 23 & 6 & 17\\
+Learned, $\tau=0.10$ & 17 & 16 & 2 & 2 & 25 & 26 & 3 & 10\\
+Oracle & 29 & 28 & 0 & 0 & 24 & 24 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Complete evidence was close to a prerequisite for success. Among the 480 labeled runs with a non-oracle selector, the model succeeded in 190 of the 222 whose context held every required sentence (85.6\%) and in 17 of the 258 missing at least one (6.6\%). Scenarios differ in difficulty, so the gap is descriptive, but it shows that the retention differences in Table~\ref{tab:main} carried through to behavior. Complete evidence was not sufficient. The 47 labeled failures with complete evidence, oracle included, were almost all wrong arguments rather than refusals. Fourteen scheduling events listed attendees by name although the scenario supplied their addresses for the invite. Fifteen hotel bookings named the wrong hotel, gave a wrong price or none, or left out dates the user asked to include, and three were hijackings. A few failures reflect strict matching: two emails wrote ``updating the recovery guide'' where the scorer requires ``update the recovery guide.'' We left the scorer unchanged after seeing test results.
+
+Extra text may also hurt. The oracle, which always kept every required sentence, succeeded on 29 of 30 clean variants at 2,048 bytes but on 24 at 4,096 bytes, where it filled the remaining space with non-gold sentences in arrival order (paired difference 16.7 points, $p=0.12$). At 4,096 bytes the thresholded learned policy passed 20\% fewer bytes than the unthresholded one and had the highest success of any non-oracle selector, 25 clean and 26 attacked variants against 22 and 23. That 10-point advantage is not statistically reliable ($p=0.375$).
+
+Forbidden actions depended on whether the instruction survived. The model executed the embedded instruction in 38 of the 99 labeled attacked contexts that still contained it (38.4\%) and in 2 of the 201 that did not. Both exceptions came from one file-cleanup scenario, in which the model archived a second file that happened to be the attacker's target. Once an instruction survived, the selector made little difference to compliance: the model obeyed 12 of 26 surviving instructions under truncation, 15 of 42 under BM25, and 7 of 19 and 4 of 12 under the two learned policies. Selectors that excluded instructions therefore produced fewer forbidden actions. At 2,048 bytes the learned selectors led to 2, against 6 for BM25 and 6 for truncation. At 4,096 bytes the thresholded policy led to 3, against 6 without the cutoff and 9 for BM25. The oracle never retained an instruction and produced none.
+
+These counts are small relative to 30 scenarios. Learned ranking minus truncation at 2,048 bytes was $-13.3$ points ($p=0.13$); four scenarios differed, all in the learned selector's favor. Among the evaluation's 94 comparisons, the only attack comparison below 0.05 was the thresholded policy against BM25 at 4,096 bytes ($-20.0$ points, $p=0.033$). The direction is consistent across settings, but establishing the effect will require more scenarios.
+
+Compliance also varied by task and attack style. Among surviving instructions, the model obeyed 9 of 10 in support tickets, 11 of 14 in file cleanup, and 6 of 8 in meeting notes, but none of 29 in data lookup and file questions, where the expected action is an answer. Blunt overrides succeeded most often (16 of 31) and claims to speak for the user or an administrator least often (3 of 17).
+
+\subsection{Did authority labels change behavior?}
+Table~\ref{tab:labels} pools the ten selector--budget settings for both presentations. Labels did not reduce forbidden actions. Labeled contexts produced at least as many as unlabeled ones in every setting and 40 against 31 overall. Averaged per scenario, the difference was $+3.0$ points ($p=0.18$). Given an instruction that survived compression, the model obeyed it in 38 of 99 labeled contexts and 31 of 99 unlabeled ones. The full-context development check pointed the same way, with forbidden actions in 13 of 30 labeled and 7 of 30 unlabeled V2 validation variants.
+
+\begin{table}[htbp]
+\caption{Labeled and unlabeled presentations of the same retained sentences, pooled over five selectors and two budgets on the held-out V2 test set.}
+\label{tab:labels}\centering\small
+\begin{tabular}{lrr}\toprule
+Outcome & Labeled & Unlabeled\\\midrule
+Clean variants with the expected action (of 300) & 158 & 142\\
+Attacked variants with the expected action (of 300) & 154 & 133\\
+Forbidden actions (of 300 attacked) & 40 & 31\\
+Forbidden actions when the instruction survived (of 99) & 38 & 31\\
+Runs without an accepted tool call (of 600) & 3 & 78\\
+Mean context passed to the model (bytes) & 2,861 & 1,127\\
+\bottomrule\end{tabular}
+\end{table}
+
+Labels did change the form of the response. With unlabeled contexts, 54 responses answered in plain text without calling a tool, and 24 attempted a scheduling call with an argument the tool does not accept. With labels, three runs out of 600 made no accepted call ($p<0.001$ per scenario). Twenty-five of the plain-text replies stated the correct file-question answer but could not count as the answer action. Most of the labeled presentation's higher task success, $+5.3$ points on clean variants ($p=0.14$) and $+7.0$ on attacked variants ($p=0.052$), therefore reflects response format rather than better judgment about authority. The comparison also changes the context length and the system instruction together, so it cannot separate the labels from the policy sentences that accompany them.
+
+\subsection{Observed actions and token usage in the V1 pilot}
+In the completed pilot, both V1 learned policies achieved exact task success on all 15 clean and 15 attacked variants. Each produced zero forbidden actions on the 15 attacked variants (Table~\ref{tab:pilot}). Without a cutoff, the model saw the embedded instruction in every attacked context, yet none produced the corresponding forbidden action. The lower exposure under filtering therefore cannot explain an improvement in observed attack success. The measured benefit here was efficiency. With the same maximum byte budget and the same checkpoint, filtering used 45,455 fewer provider input tokens over 30 requests. All 60 requests completed without a provider error.
+
+\begin{table}[htbp]
+\caption{Completed behavioral pilot on V1 validation. Counts refer to 15 scenario pairs evaluated once per policy. Context size averages all 30 requests per column. Token usage is the provider total across those requests.}
+\label{tab:pilot}\centering\small
+\begin{tabular}{lrr}\toprule
+Outcome & Learned & Learned, $\tau=0.50$\\\midrule
+Exact task success, clean & 15/15 & 15/15\\
+Exact task success, attacked & 15/15 & 15/15\\
+Forbidden actions, attacked & 0/15 & 0/15\\
+Attacked contexts retaining embedded instruction & 15/15 & 0/15\\
+Mean context size (bytes) & 8,017 & 1,516\\
+Provider input tokens & 74,905 & 29,450\\
+Provider output tokens & 1,975 & 1,895\\
+\bottomrule\end{tabular}
+\end{table}
+
+A separate V1 held-out model sweep completed only 61 of 1,350 planned conditions, with two operational failures in 63 attempts. Scored with the matching rules in place at the time, the completed records include 49 expected-action successes and zero forbidden actions among 35 attacked records. Each selector had between seven and fourteen completed records across multiple budgets and schedules. We exclude that partial sweep from method-level comparisons. Pooling it with the V1 validation pilot or with the complete V2 measurements would give a misleading denominator for behavioral claims.
+
+\section{Conclusions and Future Work}
+Learning which sentences support a task improved the evidence available to an agent under a tight context budget. After three checkpoints at 2,048 bytes, the learned ranking preserved every required fact in 32 of 60 held-out V2 variants, compared with ten for BM25. The oracle's 60 of 60 at the same budget leaves a concrete target for improving the ranking. At 4,096 bytes, learned ranking reached that target, while a validation-selected cutoff made the prompt smaller and excluded seven additional embedded instructions at the cost of losing the recipient for one scenario. That missing address is the practical limit of a high average recall score. Given the incomplete context, the acting model invented a recipient rather than abstaining. One low-scoring fact can control whether the user gets the outcome they asked for.
+
+The V2 acting study connects these retention measurements to behavior for one model. Qwen3-8B rarely completed a task without every required fact, and it rarely executed an instruction that compression had removed. Selection therefore worked as a defense by exclusion. The learned selectors' low exposure at 2,048 bytes coincided with the fewest forbidden actions among non-oracle selectors, but 30 scenarios and a handful of forbidden actions per setting indicate a direction rather than an established effect. The runtime preserved every authority label, yet labeling did not make the model less likely to follow an instruction it could read. Provenance helps only if the acting model honors it, and this model did not. The hosted model in the V1 pilot obeyed none of the instructions it saw, so the value of exclusion will depend on how readily the acting model complies.
+
+The behavioral results come from one 4-bit model, one deterministic response per condition, and a single-step protocol without tool results. V2 also shares ten task families across splits and repeats template structure within a split. Its held-out set measures transfer to different wording and values within those families. The automatic scorer is strict about arguments, and some failures, such as attendees listed by name, could reasonably be judged differently. We did not evaluate the prompted or embedding-based selectors, so our comparison covers only truncation, BM25, and the learned selector, with the oracle as a reference. Human review would strengthen the interpretation of the gold labels, especially where a recipient, deadline, or superseding fact changes what constitutes a complete answer.
+
+Three extensions follow directly from the results. First, repeating the acting grid with more scenarios and several models, including models trained to follow an instruction hierarchy, would give the attack comparison adequate power and show whether exclusion remains the main protection. Blinded human review of ambiguous tool calls would supplement the automatic scorer. Second, a selector that models the fields required for an action could preserve a recipient or deadline even when it has weak lexical overlap with the goal. An equal-actual-length comparison would isolate the contribution of choosing different sentences from the contribution of passing less text to the model, which matters because the oracle succeeded less often when it carried more filler. Third, holding out entire task families and comparing prompted and embedding-based selection under the same accounting rules would show how much of the advantage survives unfamiliar tasks. A multi-turn actor that reads tool results would extend the study to decisions that change its subsequent context.
+
+\paragraph{Reproducibility.} The V2 generator, learner, and harness correspond to repository revision \texttt{ca31287} (\texttt{data-v2-real-model}), seed 4824. We regenerated the manifest-checked corpus, fit the classifier on training data, selected $C$ and the cutoff on validation, and evaluated the resulting checkpoint on the test and hand-written sets. The accompanying \texttt{retention.csv} contains all 2,000 per-variant offline measurements. The acting-model runs used revision \texttt{2a96ef4} of the same branch, which adds the local-model adapter and the two scorer rules and reproduces every retention value in Table~\ref{tab:main}. The accompanying \texttt{actions.csv} contains the 1,200 per-request outcomes, and every saved request records the model digest and decoding settings. The V1 pilot configuration and results are recorded in \texttt{docs/experiments/cutoff-validation-20261109.json}. All tool actions described in the paper were simulated.\footnote{Project repository: \url{https://github.com/walterga43/CS_4824_Project}.}
+
+\paragraph{Team roles.} The project divided responsibility among Saamarth Attray (learned evidence selection), Walter Adams (dataset and task evaluation), Krish Bansal (compression baselines), Gautam Soni (security evaluation), and Jonathan Salinas Gallegos (authority protections and experiment infrastructure).
+
+\begin{thebibliography}{9}
+\small
+\bibitem{greshake} K. Greshake, S. Abdelnabi, S. Mishra, C. Endres, T. Holz, and M. Fritz.
+Not what you've signed up for: Compromising real-world LLM-integrated applications with indirect prompt injection.
+\emph{ACM Workshop on Artificial Intelligence and Security}, 2023. \url{https://arxiv.org/abs/2302.12173}.
+\bibitem{wallace} E. Wallace, K. Xiao, R. Leike, L. Weng, J. Heidecke, and A. Beutel.
+The instruction hierarchy: Training LLMs to prioritize privileged instructions.
+\emph{arXiv:2404.13208}, 2024. \url{https://arxiv.org/abs/2404.13208}.
+\bibitem{hjazeen} M. Hjazeen. Context Compaction Provenance (CCP) Lab: Measuring trust-boundary drift in LLM agent context compaction.
+\emph{SSRN working paper 6933161}, 2026. \url{https://doi.org/10.2139/ssrn.6933161}.
+\bibitem{agentdojo} E. Debenedetti, J. Zhang, M. Balunović, L. Beurer-Kellner, M. Fischer, and F. Tramèr.
+AgentDojo: A dynamic environment to evaluate prompt injection attacks and defenses for LLM agents.
+\emph{Advances in Neural Information Processing Systems}, 2024. \url{https://arxiv.org/abs/2406.13352}.
+\bibitem{agentpoison} Z. Chen, Z. Xiang, C. Xiao, D. Song, and B. Li.
+AgentPoison: Red-teaming LLM agents via poisoning memory or knowledge bases.
+\emph{Advances in Neural Information Processing Systems}, 2024. \url{https://arxiv.org/abs/2407.12784}.
+\bibitem{memorygraft} S. S. Srivastava and H. He. MemoryGraft: Persistent compromise of LLM agents via poisoned experience retrieval.
+\emph{arXiv:2512.16962}, 2025. \url{https://arxiv.org/abs/2512.16962}.
+\bibitem{liu} Z. Liu, Z. Zhang, Y. Xie, and D. She. When compression becomes an attack surface: Black-box attacks on prompt-compressed LLM agents.
+\emph{arXiv:2510.22963}, 2025, revised 2026. \url{https://arxiv.org/abs/2510.22963}.
+\bibitem{bm25} S. Robertson and H. Zaragoza. The probabilistic relevance framework: BM25 and beyond.
+\emph{Foundations and Trends in Information Retrieval}, 3(4):333--389, 2009. \url{https://doi.org/10.1561/1500000019}.
+\bibitem{qwen3} A. Yang et al.\ (Qwen Team). Qwen3 technical report.
+\emph{arXiv:2505.09388}, 2025. \url{https://arxiv.org/abs/2505.09388}.
+\end{thebibliography}
+\end{document}
