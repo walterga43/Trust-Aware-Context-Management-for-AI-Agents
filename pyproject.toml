@@ -23,5 +23,5 @@ trustctx-evaluate = "trustctx.evaluation.__main__:main"
 trustctx-experiment = "trustctx.experiment:main"
 
 [tool.setuptools]
-packages = ["trustctx", "trustctx.context", "trustctx.harness", "trustctx.selectors", "trustctx.attacks", "trustctx.datagen", "trustctx.learning", "trustctx.evaluation", "trustctx.tools", "ws_d"]
+packages = ["trustctx", "trustctx.context", "trustctx.harness", "trustctx.selectors", "trustctx.datagen", "trustctx.learning", "trustctx.evaluation", "ws_d"]
 package-dir = {trustctx = "src/trustctx", ws_d = "ws_d"}

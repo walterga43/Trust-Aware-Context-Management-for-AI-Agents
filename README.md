@@ -32,7 +32,7 @@ $env:TRUSTCTX_OPENAI_MODEL = "<model id>"
 
 The runner generates the version 2 dataset and trains the classifier if they are missing, saves every run as it finishes (rerun to resume), and writes an evaluation report per stage under `results/experiments/`. See [real-model testing](docs/REAL_MODEL_TESTING.md) for what each stage answers and what to check after it.
 
-Experiments use the **version 2 dataset** ([data/generated_v2](data/generated_v2/README.md)): 200 scenario pairs whose validation and test wording never appears in training, with evidence spread across documents, cue-free distractors, and task-aligned attacks. The human audit is still pending: `python -m trustctx.datagen.audit data/generated_v2` writes a one-page review sheet to `data/audit/`.
+Experiments use the **version 2 dataset** ([data/generated_v2](data/generated_v2/README.md)): 200 scenario pairs whose validation and test wording never appears in training, with evidence spread across documents, cue-free distractors, and task-aligned attacks.
 
 ## Development commands
 
@@ -63,7 +63,7 @@ PYTHONPATH=src python3 -m trustctx.learning --dataset data/generated_v2
 
 The original version 1 corpus (100 pairs, `data/generated/`) is kept pinned for reproducing earlier results; the commands without `--generator-version 2` still create it.
 
-The seed, split manifest, checksums, and small validation/audit records are versioned in [data/generated](data/generated/README.md). Task JSON files and training exports are generated locally and ignored by Git. Generation checks the pinned manifest before creating the corpus. The generator uses no model calls. See the [generator guide](src/trustctx/datagen/README.md) for options and limitations.
+The seed, split manifest, checksums, and small validation/audit records are versioned in [data/generated](data/generated/README.md). Task JSON files and training exports are generated locally and ignored by Git. Generation checks the pinned manifest before creating the corpus. The generator uses no model calls. See the [version 2 dataset guide](data/generated_v2/README.md) for what changed and its limitations.
 
 Train the first learned evidence selector locally with
 `pip install -e '.[learning]'` and `PYTHONPATH=src python3 -m trustctx.learning`.

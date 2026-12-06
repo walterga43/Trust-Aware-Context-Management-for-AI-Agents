@@ -1,11 +1,6 @@
 # Trust-Aware Context Management for AI Agents
 
-> **Disclaimer**: Mentions of when certain tasks should be done by are flexible. They are not hard deadlines. I also think we will probably implement our learned classifer eariler.
-
 **CS4824 Machine Learning — Team Project Overview**
-
-> **Current status: Phase 1, initial implementation (Weeks 3–5, Sep 28 – Oct 16).**
-> We are building the foundation: the context manager, the baseline methods, the first dataset, and the evaluation setup. The learned classifier is **not** being built yet; it comes in Weeks 7–8, once this foundation works.
 
 ---
 
